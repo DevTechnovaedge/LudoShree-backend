@@ -229,7 +229,9 @@ class LkGameApiService
 
     /**
      * Pay only a played-out Finished game with a winner.
-     * Join-then-leave is Destroyed or isExit without four tokens home.
+     * Join-then-leave is Destroyed, auto-exit, or isExit without a real finish.
+     * A Finished game whose winner token is already out still pays when the
+     * loser exits and one token is left at 55.
      */
     public function isPayableOfficialResult(object $payload): bool
     {
@@ -243,6 +245,10 @@ class LkGameApiService
      */
     public function isLeaveWithoutCompletedGame(object $payload): bool
     {
+        if ($this->isFinishedExitWithWinnerTokenOut($payload)) {
+            return false;
+        }
+
         $exited = $this->lkBoolMeansTrue($payload->isExit ?? null)
             || $this->lkBoolMeansTrue($payload->isAutoExit ?? null);
 
@@ -260,6 +266,36 @@ class LkGameApiService
 
         // Four tokens home means the match actually ended; the loser exiting after that is fine.
         return $this->winnerFromTokenPositions($payload) === null;
+    }
+
+    /**
+     * Loser left after Ludo King already closed the match. isExit plus one
+     * token still at 55 is a normal finish, not a join-and-leave.
+     * Auto-exit, suspicious, and 3-player tables stay with admin.
+     */
+    private function isFinishedExitWithWinnerTokenOut(object $payload): bool
+    {
+        if ($this->officialMatchState($payload) !== 'finished') {
+            return false;
+        }
+
+        if ($this->lkBoolMeansTrue($payload->threePlayerGame ?? null)) {
+            return false;
+        }
+
+        if ($this->lkBoolMeansTrue($payload->isAutoExit ?? null)) {
+            return false;
+        }
+
+        if ($this->lkBoolMeansTrue($payload->isSuspicious ?? null)) {
+            return false;
+        }
+
+        if (! $this->lkBoolMeansTrue($payload->isWinnerTokenOut ?? null)) {
+            return false;
+        }
+
+        return $this->creatorOrPlayerWonSideFromPayload($payload) !== null;
     }
 
     /**

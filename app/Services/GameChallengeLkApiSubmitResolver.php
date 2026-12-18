@@ -66,8 +66,12 @@ class GameChallengeLkApiSubmitResolver
     /**
      * Fetch official LK result and close the challenge when a winner is known.
      * Safe to call from cron / admin (idempotent).
+     *
+     * @param  array{raw: object, side: ?string, state: string, game_id: string}|null  $prefetched
+     *         Payable snapshot already read for this request. Reuse it so a second
+     *         game-status call does not hit LK's 3-second rate limit (HTTP 429).
      */
-    public function settleFromOfficialApi(GameChallenge $game_challenge): bool
+    public function settleFromOfficialApi(GameChallenge $game_challenge, ?array $prefetched = null): bool
     {
         if ($game_challenge->isCrossPlatformKingGame()) {
             return false;
@@ -97,11 +101,8 @@ class GameChallengeLkApiSubmitResolver
             return false;
         }
 
-        $fetched = $this->fetchOfficialSnapshot($game_challenge);
-        if ($fetched === null
-            || $fetched['state'] !== 'finished'
-            || $fetched['side'] === null
-            || ! $this->lk->isPayableOfficialResult($fetched['raw'])) {
+        $fetched = $this->payableSnapshot($prefetched) ?? $this->fetchOfficialSnapshot($game_challenge);
+        if ($this->payableSnapshot($fetched) === null) {
             return false;
         }
 
@@ -198,13 +199,10 @@ class GameChallengeLkApiSubmitResolver
         }
 
         $claim = $claim === 'loser' ? 'loser' : 'winner';
-        $snapshot = $this->fetchOfficialSnapshot($game_challenge);
+        $snapshot = $this->fetchPlayerSnapshot($game_challenge);
 
-        if ($snapshot
-            && $snapshot['state'] === 'finished'
-            && $snapshot['side'] !== null
-            && $this->lk->isPayableOfficialResult($snapshot['raw'])
-            && $this->settleFromOfficialApi($game_challenge)) {
+        if ($this->payableSnapshot($snapshot) !== null
+            && $this->settleFromOfficialApi($game_challenge, $snapshot)) {
             $this->attachClaimScreenshot($game_challenge->id, $user->id, $screenshot);
 
             event(new DemoEvent(''));
@@ -260,6 +258,60 @@ class GameChallengeLkApiSubmitResolver
             'data' => new GameChallengeResource($freshChallenge ?? $game_challenge),
             'user' => new UserResource($freshUser ?? $user),
         ]);
+    }
+
+    /**
+     * App Win/Lose tap. One status read is enough when it is already payable.
+     * If that read is the LK 429 ("try again after 3 seconds"), wait once and
+     * read again. Cron keeps its own once-per-minute retry and does not sleep.
+     *
+     * @return array{raw: object, side: ?string, state: string, game_id: string}|null
+     */
+    private function fetchPlayerSnapshot(GameChallenge $game_challenge): ?array
+    {
+        $snapshot = $this->fetchOfficialSnapshot($game_challenge);
+        if (! $this->isRateLimitedSnapshot($snapshot)) {
+            return $snapshot;
+        }
+
+        Log::info('[LK player-submit] rate limited, retrying once', [
+            'uid' => $game_challenge->uid,
+        ]);
+        sleep(4);
+
+        return $this->fetchOfficialSnapshot($game_challenge);
+    }
+
+    /**
+     * @param  array{raw: object, side: ?string, state: string, game_id: string}|null  $snapshot
+     */
+    private function isRateLimitedSnapshot(?array $snapshot): bool
+    {
+        if ($snapshot === null || ! isset($snapshot['raw']) || ! is_object($snapshot['raw'])) {
+            return false;
+        }
+
+        $status = $snapshot['raw']->status ?? null;
+
+        return is_numeric($status) && (int) $status === 429;
+    }
+
+    /**
+     * @param  array{raw: object, side: ?string, state: string, game_id: string}|null  $snapshot
+     * @return array{raw: object, side: ?string, state: string, game_id: string}|null
+     */
+    private function payableSnapshot(?array $snapshot): ?array
+    {
+        if ($snapshot === null
+            || ($snapshot['state'] ?? null) !== 'finished'
+            || ($snapshot['side'] ?? null) === null
+            || ! isset($snapshot['raw'])
+            || ! is_object($snapshot['raw'])
+            || ! $this->lk->isPayableOfficialResult($snapshot['raw'])) {
+            return null;
+        }
+
+        return $snapshot;
     }
 
     /**
