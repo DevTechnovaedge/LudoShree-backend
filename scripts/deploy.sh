@@ -14,6 +14,9 @@ export GIT_CONFIG_VALUE_0="$APP_DIR"
 echo "==> Deploying LudoShree backend ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
 echo "==> Branch: $BRANCH"
 
+# The server SSH deploy key is no longer accepted by GitHub.
+# This repository is public, so fetch over HTTPS.
+git remote set-url origin "https://github.com/DevTechnovaedge/LudoShree-backend.git"
 git fetch --prune origin "$BRANCH"
 git checkout "$BRANCH"
 git reset --hard "origin/$BRANCH"
