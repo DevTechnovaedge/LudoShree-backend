@@ -11,6 +11,7 @@ use App\Services\GameChallengeWinnerPayoutService;
 use App\Services\GameChallengeAutoSettleService;
 use App\Support\AdminSearch;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 class GameChallengeController extends Controller
 {
     # Global 
@@ -321,6 +322,88 @@ class GameChallengeController extends Controller
         $record->delete();
 
         return back()->with('back_msg', "<div class='alert alert-success'>Record deleted successfully</div>");
+    }
+
+    /**
+     * Read-only counts for the admin sidebar. Same filters as the game list.
+     * Does not change a game, a wallet, or a result.
+     */
+    public function lobbyCounts()
+    {
+        $definitions = [
+            'pending_challenges' => ['pending_challenges'],
+            'live_challenges' => ['live_challenges'],
+            'complete_challenges' => ['complete_challenges', 'complete_challenge'],
+            'uncomplete_challenges' => ['uncomplete_challenges', 'uncomplete_challenge'],
+            'uncomplete_games' => ['uncomplete_games'],
+            'uncomplete_cancel_games' => ['uncomplete_cancel_games'],
+            'dispute_games' => ['dispute_games'],
+        ];
+
+        $counts = [];
+        foreach ($definitions as $filter => $permissions) {
+            $allowed = false;
+            foreach ($permissions as $permission) {
+                if (Gate::allows('permissions', [$permission, 'view'])) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (! $allowed) {
+                continue;
+            }
+
+            $counts[$filter] = $this->lobbyCountQuery($filter)->count();
+        }
+
+        return response()->json([
+            'status' => true,
+            'counts' => $counts,
+        ]);
+    }
+
+    private function lobbyCountQuery(string $filter)
+    {
+        $data = GameChallenge::query();
+
+        switch ($filter) {
+            case 'pending_challenges':
+                $data->where(function ($query) {
+                    $query->whereStatus(3)
+                        ->where('challenger_status', '!=', 3)
+                        ->where('opponent_status', '!=', 3)
+                        ->orWhere(function ($sub_query) {
+                            $sub_query->whereNull('roomcode');
+                            $sub_query->where('status', '!=', 2);
+                            $sub_query->where('status', '!=', 3);
+                            $sub_query->where('status', '!=', 7);
+                            $sub_query->where('status', '!=', 8);
+                        });
+                });
+                break;
+            case 'live_challenges':
+                $data->whereNotNull('roomcode')->whereStatus(1);
+                break;
+            case 'uncomplete_challenges':
+                $data->where(function ($query) {
+                    $query->whereStatus(3)->orWhere('status', 6)->orWhere('status', 7)->orWhere('status', 8);
+                });
+                break;
+            case 'uncomplete_games':
+                $data->whereStatus(8);
+                break;
+            case 'uncomplete_cancel_games':
+                $data->whereStatus(2);
+                break;
+            case 'complete_challenges':
+                $data->whereStatus(4);
+                break;
+            case 'dispute_games':
+                $data->whereStatus(5);
+                break;
+        }
+
+        return $data;
     }
 
     # update_game_challenge_result

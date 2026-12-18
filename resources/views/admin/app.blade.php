@@ -658,27 +658,88 @@
   @vite(['resources/js/app.js']) <!-- Include JavaScript -->
 
   <script>
-// Pusher
-    document.addEventListener('DOMContentLoaded', () => {
-      Echo.channel('demo-channel')
-      .listen('DemoEvent', (e) => {
-               try{
-                table.ajax.reload();
-            }
-            catch(error){
-                console.log("Table not found")
-            }
-            
-            try{
-                Livewire.dispatch('refreshComponent')
-            }
-            catch(error){
-                console.log("Livewire not found")
-            }
-            
-          
+// Read-only refresh of the game list and sidebar counts.
+// Never submits a result and never moves wallet money.
+    function adminGameScreenIsBusy() {
+      var modal = document.getElementById('update-game-challenge-result-modal');
+      if (modal && modal.classList.contains('show')) {
+        return true;
+      }
+      if (document.querySelector('.swal2-container')) {
+        return true;
+      }
+      return false;
+    }
+
+    function reloadAdminGameTable() {
+      if (adminGameScreenIsBusy()) {
+        return;
+      }
+      if (typeof table === 'undefined' || !table || !table.ajax) {
+        return;
+      }
+      if (!document.getElementById('game-challenge-datatable')) {
+        return;
+      }
+      try {
+        var settings = table.settings && table.settings()[0];
+        if (settings && settings.jqXHR && settings.jqXHR.readyState !== 4) {
+          return;
+        }
+        table.ajax.reload(null, false);
+      } catch (error) {
+        console.log('Game table refresh skipped');
+      }
+    }
+
+    function refreshAdminGameCounts() {
+      if (!document.querySelector('.js-game-lobby-count')) {
+        return;
+      }
+      $.get("{{ url('admin/game-challenge-lobby-counts') }}").done(function (res) {
+        var counts = res && res.counts ? res.counts : {};
+        document.querySelectorAll('.js-game-lobby-count').forEach(function (el) {
+          var key = el.getAttribute('data-count');
+          if (counts[key] === undefined || counts[key] === null) {
+            return;
+          }
+          var current = el.textContent;
+          var spaced = current.indexOf('( ') === 0;
+          el.textContent = spaced ? '( ' + counts[key] + ' )' : '(' + counts[key] + ')';
         });
       });
+    }
+
+    function refreshAdminGameScreens() {
+      refreshAdminGameCounts();
+      reloadAdminGameTable();
+    }
+
+// Pusher
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (window.Echo) {
+          Echo.channel('demo-channel')
+          .listen('DemoEvent', (e) => {
+              refreshAdminGameScreens();
+              try {
+                  Livewire.dispatch('refreshComponent')
+              }
+              catch(error){
+                  console.log("Livewire not found")
+              }
+          });
+          Echo.channel('game-table')
+          .listen('.challenge.changed', function () {
+              refreshAdminGameScreens();
+          });
+        }
+      } catch (error) {
+        console.log('Live game channel unavailable');
+      }
+
+      setInterval(refreshAdminGameScreens, 8000);
+    });
     // End Pusher
     
     // Livewire

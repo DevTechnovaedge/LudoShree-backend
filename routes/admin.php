@@ -145,6 +145,7 @@ Route::group(['as' => 'admin::', 'middleware' => 'auth:admin'], function () {
 	Route::post("remove-gallery-image", [AdminController::class, 'remove_gallery_image']);
 
 	Route::get("view-ludo-king-result", [AdminController::class, 'view_ludo_king_result']);
+	Route::get("game-challenge-lobby-counts", [GameChallengeController::class, 'lobbyCounts']);
 	Route::get("win-to-game-cashbacks", [WalletController::class, 'win_to_game_cashbacks']);
 
 	Route::get('/storage-folders-and-files/{any?}', [StorageManagerController::class, 'index'])->where('any', '.*');
