@@ -492,6 +492,12 @@
                         <p>KYC Settings</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{{ url('admin/payment-settings') }}" class="nav-link {{ request()->is('admin/payment-settings') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-wallet"></i>
+                        <p>Payment Gateways</p>
+                    </a>
+                </li>
                 <li class="nav-item mb-5">
                     <a href="{{url('admin/sitesettings')}}" class="nav-link {{ request()->is('admin/sitesettings') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-cog"></i>

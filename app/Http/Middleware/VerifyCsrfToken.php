@@ -31,5 +31,17 @@ class VerifyCsrfToken extends Middleware
         'upigateway/return/',
         '/upigateway/return',
         '/upigateway/return/',
+
+        'imbpay/webhook',
+        'imbpay/webhook/',
+        '/imbpay/webhook',
+        '/imbpay/webhook/',
+
+        'imbpay/return',
+        'imbpay/return/',
+        'imbpay/return/*',
+        '/imbpay/return',
+        '/imbpay/return/',
+        '/imbpay/return/*',
     ];
 }

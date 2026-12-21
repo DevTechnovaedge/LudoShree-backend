@@ -2873,11 +2873,16 @@ class ApiController extends Controller
 
     public function deposit_request()
     {
-        $deposit_type = site_setting()->payment_gateway;
+        $catalog = app(\App\Services\PaymentGatewayCatalog::class);
+        $resolved = $catalog->resolveDepositGateway(request()->input('payment_gateway'));
+        if (! $resolved['ok']) {
+            return response()->json(['status' => false, 'message' => $resolved['message']]);
+        }
+        $deposit_type = $resolved['gateway'];
         
         # Validation
         $validator =   Validator::make(request()->all(), [
-            'amount'                        => "required|numeric",
+            'amount'                        => "required|numeric|gt:0",
             'deposit_screenshot'            => ( $deposit_type == 'manually' ) ? 'required' : ''
         ]);
 
@@ -2982,6 +2987,39 @@ class ApiController extends Controller
                 'completion_url_hint'     => url('upigateway/return'),
             ]);
         endif;
+
+        if ($deposit_type == 'imbpay'):
+            $created = app(\App\Services\ImbPayService::class)->createOrder($result);
+
+            if (! $created['status']) {
+                Log::warning('deposit_request imbpay failed', [
+                    'txn_id' => $txn_id,
+                    'message' => $created['message'] ?? null,
+                ]);
+                $result->status = 2;
+                $result->save();
+                \App\Models\GameChallenge\Wallet::whereTransactionId($result->id)
+                    ->update(['status' => 2, 'remark' => 'IMB Pay: '.($created['message'] ?? 'order failed')]);
+
+                return response()->json(['status' => false, 'message' => $created['message'] ?? 'IMB Pay could not start the payment']);
+            }
+
+            return response()->json([
+                'status' => true,
+                'message' => 'redirect to url....',
+                'txn_id' => $txn_id,
+                'gateway_order_id' => $created['order_id'] ?? $txn_id,
+                'redirect_url' => $created['redirect_url'] ?? '',
+                'completion_url_hint' => url('imbpay/return/'.$txn_id),
+            ]);
+        endif;
+
+        $result->status = 2;
+        $result->save();
+        \App\Models\GameChallenge\Wallet::whereTransactionId($result->id)
+            ->update(['status' => 2, 'remark' => 'Deposit gateway is not available']);
+
+        return response()->json(['status' => false, 'message' => 'Payment gateway is not available']);
     }
 
     /**
@@ -3063,6 +3101,22 @@ class ApiController extends Controller
                     'error' => $e->getMessage(),
                     'exception' => $e::class,
                 ]);
+            }
+
+            if (in_array((int) $transaction->status, [0, 2], true) && app(\App\Services\PaymentGatewayCatalog::class)->isImbDeposit($transaction)) {
+                try {
+                    app(\App\Services\ImbPayService::class)->syncStatus($transaction->txn_id);
+                    $transaction->refresh();
+                } catch (\Throwable $e) {
+                    Log::error('[IMB Pay] mobile transaction_status sync failed', [
+                        'client_txn_id' => $transaction->txn_id,
+                        'error' => $e->getMessage(),
+                    ]);
+                    try {
+                        $transaction->refresh();
+                    } catch (\Throwable $ignored) {
+                    }
+                }
             }
 
             if ((int) $transaction->status === 0 && $this->isUpiGatewayDeposit($transaction, $pg)) {
@@ -3410,6 +3464,7 @@ class ApiController extends Controller
                 'minimum_deposit_amount'        => site_setting()->minimum_deposit_amount,
                 'maximum_deposit_amount'        => site_setting()->maximum_deposit_amount,
                 'payment_gateway'               => site_setting()->payment_gateway,
+                'payment_gateways'              => app(\App\Services\PaymentGatewayCatalog::class)->appChoices(),
                 'data'                          => $wallet_history_data,
                 'user'                          => new UserResource($this->freshUser())
             ];
@@ -3422,6 +3477,7 @@ class ApiController extends Controller
                 'minimum_deposit_amount'    => site_setting()->minimum_deposit_amount,
                 'maximum_deposit_amount'    => site_setting()->maximum_deposit_amount,
                 'payment_gateway'               => site_setting()->payment_gateway,
+                'payment_gateways'              => app(\App\Services\PaymentGatewayCatalog::class)->appChoices(),
                 'data'                      => $wallet_history_data,
                 'user'                      => new UserResource($this->freshUser())
             ];

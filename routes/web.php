@@ -5,6 +5,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentGateway\CashFreeController;
 use App\Http\Controllers\PaymentGateway\RozarPayController;
+use App\Http\Controllers\PaymentGateway\ImbPayController;
 use App\Http\Controllers\PaymentGateway\UpiGatewayController;
 use App\Models\ReferCodeRequest;
 use App\Models\User;
@@ -203,6 +204,12 @@ Route::prefix('rozarpay')->group(function () {
 Route::prefix('upigateway')->group(function () {
     Route::any('webhook', [UpiGatewayController::class, 'webhook']);
     Route::any('return', [UpiGatewayController::class, 'return']);
+});
+
+# IMB Pay (api.imbpay.in)
+Route::prefix('imbpay')->group(function () {
+    Route::any('webhook', [ImbPayController::class, 'webhook']);
+    Route::any('return/{orderId?}', [ImbPayController::class, 'returned']);
 });
 
 # Dynamic Pages

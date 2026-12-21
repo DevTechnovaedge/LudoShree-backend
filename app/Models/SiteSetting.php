@@ -12,6 +12,7 @@ class SiteSetting extends Model
     protected $hidden = [
         'apisathi_api_key',
         'quickekyc_api_key',
+        'imbpay_api_token',
     ];
 
     protected $appends  =   [
@@ -45,6 +46,8 @@ class SiteSetting extends Model
         'address',
         'socialLinks',
         'payment_gateway',
+        'enabled_payment_gateways',
+        'imbpay_api_token',
 
         'mobile',
         'email',
@@ -216,6 +219,7 @@ class SiteSetting extends Model
       protected $casts         = [
                                     'socialLinks'         =>     'object',
                                     'theme'             =>     'object',
-                                    'app_details'         =>     'object'
+                                    'app_details'         =>     'object',
+                                    'enabled_payment_gateways' => 'array',
                             ];
 }

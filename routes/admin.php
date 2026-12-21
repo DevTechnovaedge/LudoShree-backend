@@ -93,6 +93,8 @@ Route::group(['as' => 'admin::', 'middleware' => 'auth:admin'], function () {
 	Route::get("contact-enquires", [AdminController::class, 'contact_enquires']);
 
 	Route::get("users-sponsor-search", [UserController::class, 'searchSponsors']);
+	Route::get("payment-settings", [App\Http\Controllers\Admin\PaymentSettingController::class, 'index']);
+	Route::post("payment-settings", [App\Http\Controllers\Admin\PaymentSettingController::class, 'update']);
 	Route::get("kyc-settings", [App\Http\Controllers\Admin\KycSettingController::class, 'index']);
 	Route::post("kyc-settings", [App\Http\Controllers\Admin\KycSettingController::class, 'update']);
 	Route::get("kyc-manual", [App\Http\Controllers\Admin\ManualKycController::class, 'index']);

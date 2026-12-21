@@ -175,7 +175,11 @@
                                                     <option value="cashfree" {{ ( $sitesetting->payment_gateway ?? '' ) == 'cashfree' ? 'selected' : '' }}>Cashfree</option>
                                                     <option value="rozarpay" {{ ( $sitesetting->payment_gateway ?? '' ) == 'rozarpay' ? 'selected' : '' }}>Rozarpay</option>
                                                     <option value="upigateway" {{ ( $sitesetting->payment_gateway ?? '' ) == 'upigateway' ? 'selected' : '' }}>UPI Gateway (ekqr)</option>
+                                                    <option value="imbpay" {{ ( $sitesetting->payment_gateway ?? '' ) == 'imbpay' ? 'selected' : '' }}>IMB Pay</option>
                                                 </select>
+                                            </div>
+                                            <div class="col-md-9 d-flex align-items-end">
+                                                <a href="{{ url('admin/payment-settings') }}" class="btn btn-outline-success mb-2">Turn on more than one payment method</a>
                                             </div>
                                             <!-- End Payment Gateway -->
                                         </div>

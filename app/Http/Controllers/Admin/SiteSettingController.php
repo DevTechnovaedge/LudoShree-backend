@@ -90,8 +90,16 @@ class SiteSettingController extends Controller
             }
         }
 
+        unset($update_array['imbpay_api_token'], $update_array['enabled_payment_gateways']);
+
         $sitesetting->update($update_array);
         Cache::forget('site_setting');
+
+        $savedGateway = strtolower(trim((string) ($update_array['payment_gateway'] ?? '')));
+        if ($savedGateway !== '') {
+            app(\App\Services\PaymentGatewayCatalog::class)->rememberDefault($savedGateway);
+            Cache::forget('site_setting');
+        }
 
         return redirect()->route('admin::sitesettings.index')->with('back_msg', "Site Setting updated successfully.");
     }
