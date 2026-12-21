@@ -293,12 +293,10 @@ class ImbPayService
      */
     private function postCreate(array $payload): ?array
     {
-        $json = $this->post(self::CREATE_URL, $payload, false);
-        if ($json !== null && $this->looksLikeFormatError($json)) {
-            $json = $this->post(self::CREATE_URL, $payload, true);
-        }
-
-        return $json;
+        // create-order reads form fields only; a JSON body is answered with
+        // "Please Enter Amount Data". Never retry here: a second create for the
+        // same order id could open a second payment.
+        return $this->post(self::CREATE_URL, $payload, true);
     }
 
     /**

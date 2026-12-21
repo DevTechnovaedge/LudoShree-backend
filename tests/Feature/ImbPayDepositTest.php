@@ -246,6 +246,11 @@ class ImbPayDepositTest extends TestCase
 
     private function createResponse($request)
     {
+        // Live IMB ignores JSON bodies on create-order and answers this way.
+        if (! $request->isForm() && ! $request->isMultipart()) {
+            return Http::response(['status' => false, 'message' => 'Please Enter Amount Data'], 200);
+        }
+
         $orderId = (string) ($request['order_id'] ?? '');
 
         return Http::response([
