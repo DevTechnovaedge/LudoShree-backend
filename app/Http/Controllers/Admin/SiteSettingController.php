@@ -51,6 +51,19 @@ class SiteSettingController extends Controller
         }
         unset($update_array['kyc_settings_present']);
 
+        // A blank password field means "keep the saved key". Never write the
+        // key into the page, logs, or the app response.
+        $newApiSathiKey = trim((string) $request->input('apisathi_api_key', ''));
+        unset($update_array['apisathi_api_key']);
+        if ($newApiSathiKey !== '') {
+            if (! \App\Services\ApiSathiKey::looksValid($newApiSathiKey)) {
+                return back()->withInput()->withErrors(['apisathi_api_key' => 'API Sathi key must start with live_ or test_.']);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'apisathi_api_key')) {
+                $update_array['apisathi_api_key'] = $newApiSathiKey;
+            }
+        }
+
         $sitesetting->update($update_array);
         Cache::forget('site_setting');
 
