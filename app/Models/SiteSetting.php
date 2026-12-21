@@ -11,6 +11,7 @@ class SiteSetting extends Model
 
     protected $hidden = [
         'apisathi_api_key',
+        'quickekyc_api_key',
     ];
 
     protected $appends  =   [
@@ -71,7 +72,9 @@ class SiteSetting extends Model
         'kyc_required_for_deposit',
         'kyc_required_for_withdrawal',
         'kyc_manual_enabled',
+        'kyc_method',
         'apisathi_api_key',
+        'quickekyc_api_key',
         'rules',
         'privacy_policy',
         'important_notification',

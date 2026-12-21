@@ -678,6 +678,14 @@ class ApiController extends Controller
             return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
         }
 
+        if (! $kyc->usesQuickEkyc()) {
+            return response()->json(['status' => false, 'message' => $kyc->methodBlockedMessage()]);
+        }
+
+        if (\App\Services\QuickEkycKey::current() === '') {
+            return response()->json(['status' => false, 'message' => 'Save the QuickeKYC key in Site Settings before OTP KYC.']);
+        }
+
         $document_type_id                   =   request()->document_type_id;
         $document_id                        =   request()->document_id;
 
@@ -771,8 +779,8 @@ class ApiController extends Controller
             return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
         }
 
-        if ($kyc->manualEnabled()) {
-            return response()->json(['status' => false, 'message' => 'Manual KYC is on. Upload Aadhaar photos instead.']);
+        if (! $kyc->usesApiSathi()) {
+            return response()->json(['status' => false, 'message' => $kyc->methodBlockedMessage()]);
         }
 
         $keyError = $digilocker->keyReady();
@@ -832,6 +840,14 @@ class ApiController extends Controller
                 'user' => new UserResource($user),
                 'kyc' => $kyc->appPayload($user),
             ]);
+        }
+
+        if (! $kyc->enabled()) {
+            return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
+        }
+
+        if (! $kyc->usesApiSathi()) {
+            return response()->json(['status' => false, 'message' => $kyc->methodBlockedMessage()]);
         }
 
         $transactionId = (string) ($user->aadhar_kyc_request_id ?? '');
@@ -1025,6 +1041,10 @@ class ApiController extends Controller
 
         if (! $kyc->enabled()) {
             return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
+        }
+
+        if (! $kyc->usesQuickEkyc()) {
+            return response()->json(['status' => false, 'message' => $kyc->methodBlockedMessage()]);
         }
 
         $request_id             = request()->aadhar_card_kyc_request_id;

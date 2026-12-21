@@ -17,7 +17,7 @@ class QuickEkycAadhaarService
             'method' => 'POST',
             'url' => 'https://api.quickekyc.com/api/v1/aadhaar-v2/generate-otp',
             'post_data' => json_encode([
-                'key' => env('QUICKY_EKYC_API'),
+                'key' => QuickEkycKey::current(),
                 'id_number' => $aadhaarNumber,
             ]),
         ]);
@@ -29,7 +29,7 @@ class QuickEkycAadhaarService
             'method' => 'POST',
             'url' => 'https://api.quickekyc.com/api/v1/aadhaar-v2/submit-otp',
             'post_data' => json_encode([
-                'key' => env('QUICKY_EKYC_API'),
+                'key' => QuickEkycKey::current(),
                 'request_id' => $requestId,
                 'otp' => $otp,
             ]),

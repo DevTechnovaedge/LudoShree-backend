@@ -13,9 +13,65 @@ use App\Models\User;
  */
 class KycPolicy
 {
+    public const METHOD_QUICKEKYC = 'quickekyc';
+
+    public const METHOD_APISATHI = 'apisathi';
+
+    public const METHOD_MANUAL = 'manual';
+
     public function enabled(): bool
     {
         return $this->flag('kyc_enabled', true);
+    }
+
+    /**
+     * One KYC method at a time. Older rows without kyc_method keep the
+     * previous choice: manual when that switch is on, otherwise QuickeKYC OTP.
+     */
+    public function method(): string
+    {
+        $setting = site_setting();
+
+        return self::normalizeMethod(
+            $setting?->kyc_method,
+            $this->flag('kyc_manual_enabled', false)
+        );
+    }
+
+    public static function normalizeMethod(mixed $stored, bool $manualFlag): string
+    {
+        $method = strtolower(trim((string) $stored));
+        if (in_array($method, [self::METHOD_QUICKEKYC, self::METHOD_APISATHI, self::METHOD_MANUAL], true)) {
+            return $method;
+        }
+
+        return $manualFlag ? self::METHOD_MANUAL : self::METHOD_QUICKEKYC;
+    }
+
+    public function usesQuickEkyc(): bool
+    {
+        return $this->enabled() && $this->method() === self::METHOD_QUICKEKYC;
+    }
+
+    public function usesApiSathi(): bool
+    {
+        return $this->enabled() && $this->method() === self::METHOD_APISATHI;
+    }
+
+    public function methodBlockedMessage(): string
+    {
+        $current = $this->method();
+        if ($current === self::METHOD_MANUAL) {
+            return 'Manual KYC is on. Upload Aadhaar photos instead.';
+        }
+        if ($current === self::METHOD_APISATHI) {
+            return 'API Sathi DigiLocker KYC is on. Start DigiLocker instead.';
+        }
+        if ($current === self::METHOD_QUICKEKYC) {
+            return 'QuickeKYC is on. Verify Aadhaar with OTP instead.';
+        }
+
+        return 'This KYC method is not selected in admin.';
     }
 
     public function showInProfile(): bool
@@ -25,7 +81,7 @@ class KycPolicy
 
     public function manualEnabled(): bool
     {
-        return $this->enabled() && $this->flag('kyc_manual_enabled', false);
+        return $this->enabled() && $this->method() === self::METHOD_MANUAL;
     }
 
     public function requiredForDeposit(): bool
@@ -91,6 +147,7 @@ class KycPolicy
             'verified' => $this->verified($user),
             'status' => (int) ($user->kyc_status ?? 0),
             'under_review' => (int) ($user->kyc_status ?? 0) === 3,
+            'method' => $this->method(),
             'manual_allowed' => $this->manualEnabled(),
             'without_kyc_withdrawal_limit' => site_setting()->without_kyc_withdrawal_limit ?? null,
         ];

@@ -422,24 +422,47 @@
                                                         <input class="form-check-input" type="checkbox" name="kyc_required_for_withdrawal" id="kyc_required_for_withdrawal" value="1" {{ (int) old('kyc_required_for_withdrawal', $sitesetting->kyc_required_for_withdrawal ?? 0) === 1 ? 'checked' : '' }}>
                                                         <label class="form-check-label" for="kyc_required_for_withdrawal">Require KYC before every withdrawal</label>
                                                     </div>
-                                                    <div class="mt-2">
+                                                    @php
+                                                        $selectedKycMethod = old('kyc_method', app(\App\Services\KycPolicy::class)->method());
+                                                    @endphp
+                                                    <div class="mt-3">
                                                         <strong>KYC method</strong>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="radio" name="kyc_manual_enabled" id="kyc_method_otp" value="0" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? '' : 'checked' }}>
-                                                            <label class="form-check-label" for="kyc_method_otp">DigiLocker KYC</label>
+                                                        <small class="text-muted d-block mb-2">Choose one. The app shows only that method. A user who is already verified is not asked again.</small>
+                                                        @error('kyc_method') <div class="text-danger mb-2">{{ $message }}</div> @enderror
+                                                        <div class="border rounded p-2 mb-2 {{ $selectedKycMethod === 'quickekyc' ? 'border-success' : '' }}">
+                                                            <div class="form-check">
+                                                                <input class="form-check-input" type="radio" name="kyc_method" id="kyc_method_quickekyc" value="quickekyc" {{ $selectedKycMethod === 'quickekyc' ? 'checked' : '' }}>
+                                                                <label class="form-check-label" for="kyc_method_quickekyc"><strong>QuickeKYC</strong></label>
+                                                            </div>
+                                                            <small class="text-muted d-block ml-4">User enters Aadhaar, then the OTP sent to the Aadhaar-linked mobile. KYC is approved automatically after a correct OTP.</small>
                                                         </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="radio" name="kyc_manual_enabled" id="kyc_method_manual" value="1" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? 'checked' : '' }}>
-                                                            <label class="form-check-label" for="kyc_method_manual">Manual KYC</label>
+                                                        <div class="border rounded p-2 mb-2 {{ $selectedKycMethod === 'apisathi' ? 'border-success' : '' }}">
+                                                            <div class="form-check">
+                                                                <input class="form-check-input" type="radio" name="kyc_method" id="kyc_method_apisathi" value="apisathi" {{ $selectedKycMethod === 'apisathi' ? 'checked' : '' }}>
+                                                                <label class="form-check-label" for="kyc_method_apisathi"><strong>API Sathi</strong></label>
+                                                            </div>
+                                                            <small class="text-muted d-block ml-4">User opens DigiLocker and finishes Aadhaar verification there. API Sathi Aadhaar OTP is not live, so the app does not ask for that OTP.</small>
+                                                        </div>
+                                                        <div class="border rounded p-2 mb-2 {{ $selectedKycMethod === 'manual' ? 'border-success' : '' }}">
+                                                            <div class="form-check">
+                                                                <input class="form-check-input" type="radio" name="kyc_method" id="kyc_method_manual" value="manual" {{ $selectedKycMethod === 'manual' ? 'checked' : '' }}>
+                                                                <label class="form-check-label" for="kyc_method_manual"><strong>Manual KYC</strong></label>
+                                                            </div>
+                                                            <small class="text-muted d-block ml-4">User uploads Aadhaar front and back photos. KYC stays pending until admin checks the photos. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
                                                         </div>
                                                     </div>
-                                                    <small class="text-muted d-block mt-1">Only one method is shown in the app. DigiLocker KYC uses the API Sathi key. The user enters Aadhaar and OTP on the DigiLocker screen. API Sathi Aadhaar OTP is not live yet. Manual KYC asks for Aadhaar photos and stays unverified until admin approves. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
                                                     <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
+                                                    <div class="form-group mt-3 mb-0">
+                                                        <label for="quickekyc_api_key">QuickeKYC key</label>
+                                                        <input type="password" class="form-control" id="quickekyc_api_key" name="quickekyc_api_key" autocomplete="new-password" placeholder="{{ \App\Services\QuickEkycKey::masked() !== '' ? 'Saved: '.\App\Services\QuickEkycKey::masked().'  — paste a new key to replace it' : 'Paste QuickeKYC key' }}">
+                                                        @error('quickekyc_api_key') <div class="text-danger">{{ $message }}</div> @enderror
+                                                        <small class="text-muted">Needed when QuickeKYC is selected. Leave blank to keep the saved key. If none is saved, the server key is used. The full key is not shown again.</small>
+                                                    </div>
                                                     <div class="form-group mt-3 mb-0">
                                                         <label for="apisathi_api_key">API Sathi key</label>
                                                         <input type="password" class="form-control" id="apisathi_api_key" name="apisathi_api_key" autocomplete="new-password" placeholder="{{ \App\Services\ApiSathiKey::masked() !== '' ? 'Saved: '.\App\Services\ApiSathiKey::masked().'  — paste a new key to replace it' : 'Paste live_ or test_ key' }}">
                                                         @error('apisathi_api_key') <div class="text-danger">{{ $message }}</div> @enderror
-                                                        <small class="text-muted">Leave blank to keep the saved key. The full key is not shown again.</small>
+                                                        <small class="text-muted">Needed when API Sathi is selected. Leave blank to keep the saved key. The full key is not shown again.</small>
                                                     </div>
                                                 </div>
                                             </div>
