@@ -495,7 +495,7 @@
                 <li class="nav-item">
                     <a href="{{ url('admin/payment-settings') }}" class="nav-link {{ request()->is('admin/payment-settings') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-wallet"></i>
-                        <p>Payment Gateways</p>
+                        <p>Payment Methods</p>
                     </a>
                 </li>
                 <li class="nav-item mb-5">

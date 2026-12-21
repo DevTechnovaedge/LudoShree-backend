@@ -179,7 +179,7 @@
                                                 </select>
                                             </div>
                                             <div class="col-md-9 d-flex align-items-end">
-                                                <a href="{{ url('admin/payment-settings') }}" class="btn btn-outline-success mb-2">Turn on more than one payment method</a>
+                                                <a href="{{ url('admin/payment-settings') }}" class="btn btn-success mb-2">Open payment methods — IMB Pay and others</a>
                                             </div>
                                             <!-- End Payment Gateway -->
                                         </div>
@@ -217,6 +217,14 @@
                                                 <div class="form-group">
                                                     <label for="">UPI Gateway API KEY</label>
                                                     <input type="text" class="form-control" name="upigateway_api_key" placeholder="Enter UPI Gateway (ekqr) api key" value="{{ $sitesetting->upigateway_api_key ?? '' }}">
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="imbpay_api_token">IMB Pay API token</label>
+                                                    <input type="password" class="form-control" id="imbpay_api_token" name="imbpay_api_token" autocomplete="new-password" placeholder="{{ filled($sitesetting->imbpay_api_token ?? null) ? 'Saved — paste a new token to replace it' : 'Paste the token from IMB API Account Settings' }}">
+                                                    <small class="text-muted">Leave blank to keep the saved token. To turn on more than one method, use Payment Gateways.</small>
                                                 </div>
                                             </div>
                                             

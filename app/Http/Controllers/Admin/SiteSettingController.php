@@ -91,6 +91,15 @@ class SiteSettingController extends Controller
         }
 
         unset($update_array['imbpay_api_token'], $update_array['enabled_payment_gateways']);
+        $newImbToken = trim((string) $request->input('imbpay_api_token', ''));
+        if ($newImbToken !== '') {
+            if (! \App\Services\ImbPayService::tokenLooksValid($newImbToken)) {
+                return back()->withInput()->withErrors(['imbpay_api_token' => 'IMB Pay token can use letters, numbers, dot, dash, or underscore.']);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'imbpay_api_token')) {
+                $update_array['imbpay_api_token'] = $newImbToken;
+            }
+        }
 
         $sitesetting->update($update_array);
         Cache::forget('site_setting');
