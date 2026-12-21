@@ -13,7 +13,7 @@
                 @endif
 
                 @if(empty($manualEnabled))
-                    <div class="alert alert-warning">Manual KYC is off. Turn on <strong>Start manual KYC</strong> in <a href="{{ url('admin/sitesettings') }}">Site Settings</a>, then save.</div>
+                    <div class="alert alert-warning">Manual KYC is off. Choose <strong>Manual KYC</strong> in <a href="{{ url('admin/sitesettings') }}">Site Settings</a>, then save. DigiLocker KYC is used while that method is selected.</div>
                 @else
                     <div class="alert alert-success">Manual KYC is on. Users can submit Aadhaar photos, and approval stays with admin.</div>
                 @endif

@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 # View
 Route::view('/', 'home');
+Route::get('kyc-digilocker-return', function () {
+    return response('DigiLocker KYC finished. Return to the Ludo Shree app and tap Check KYC status.', 200)
+        ->header('Content-Type', 'text/plain; charset=UTF-8');
+});
 Route::view('landing-page', 'landing-page');
 Route::view('about', 'about');
 

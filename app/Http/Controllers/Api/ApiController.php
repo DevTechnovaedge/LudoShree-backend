@@ -28,6 +28,7 @@ use App\Services\GameChallengeWaitingDismissService;
 use App\Services\King\KingChallengeGateway;
 use App\Services\LkGameApiService;
 use App\Services\RegistrationWelcomeBonusService;
+use App\Services\ApiSathiDigilockerService;
 use App\Services\KycPolicy;
 use App\Services\QuickEkycAadhaarService;
 use App\Services\WalletService;
@@ -745,6 +746,159 @@ class ApiController extends Controller
         ]);
     }
     # End Update KYC
+
+    public function start_digilocker_kyc()
+    {
+        $user = $this->user();
+        $kyc = app(KycPolicy::class);
+        $digilocker = app(ApiSathiDigilockerService::class);
+
+        if (! $user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($kyc->verified($user)) {
+            return response()->json([
+                'status' => true,
+                'message' => 'KYC already verified',
+                'kyc_already_verified' => true,
+                'user' => new UserResource($user),
+                'kyc' => $kyc->appPayload($user),
+            ]);
+        }
+
+        if (! $kyc->enabled()) {
+            return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
+        }
+
+        if ($kyc->manualEnabled()) {
+            return response()->json(['status' => false, 'message' => 'Manual KYC is on. Upload Aadhaar photos instead.']);
+        }
+
+        $keyError = $digilocker->keyReady();
+        if ($keyError !== null) {
+            return response()->json(['status' => false, 'message' => $keyError]);
+        }
+
+        $mobile = preg_replace('/\D+/', '', (string) $user->mobile);
+        if (! preg_match('/^[6-9]\d{9}$/', $mobile)) {
+            return response()->json(['status' => false, 'message' => 'A valid mobile number is required for DigiLocker KYC.']);
+        }
+
+        $uid = 'ls'.$user->id.'t'.time();
+        $result = $digilocker->start($uid, $mobile, url('/kyc-digilocker-return'));
+        $transactionId = (string) ($result['data']['transaction_id'] ?? '');
+        $kycUrl = (string) ($result['data']['kyc_url'] ?? $result['data']['short_url'] ?? '');
+
+        if (! $result['ok'] || $transactionId === '' || $kycUrl === '') {
+            return response()->json([
+                'status' => false,
+                'message' => $result['message'] !== '' ? $result['message'] : 'Could not start DigiLocker KYC.',
+            ]);
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
+            $user->aadhar_kyc_request_id = $transactionId;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_method')) {
+            $user->kyc_method = 'digilocker';
+        }
+        $user->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Open DigiLocker and finish Aadhaar verification.',
+            'kyc_url' => $kycUrl,
+            'transaction_id' => $transactionId,
+            'kyc' => $kyc->appPayload($user),
+        ]);
+    }
+
+    public function fetch_digilocker_kyc()
+    {
+        $user = $this->user();
+        $kyc = app(KycPolicy::class);
+        $digilocker = app(ApiSathiDigilockerService::class);
+
+        if (! $user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($kyc->verified($user)) {
+            return response()->json([
+                'status' => true,
+                'message' => 'KYC already verified',
+                'kyc_already_verified' => true,
+                'user' => new UserResource($user),
+                'kyc' => $kyc->appPayload($user),
+            ]);
+        }
+
+        $transactionId = (string) ($user->aadhar_kyc_request_id ?? '');
+        if (! preg_match('/^[0-9]{6,32}$/', $transactionId)) {
+            return response()->json(['status' => false, 'message' => 'Start DigiLocker KYC again.']);
+        }
+
+        $keyError = $digilocker->keyReady();
+        if ($keyError !== null) {
+            return response()->json(['status' => false, 'message' => $keyError]);
+        }
+
+        $result = $digilocker->fetch($transactionId);
+        if ($result['pending']) {
+            return response()->json([
+                'status' => true,
+                'kyc_pending' => true,
+                'message' => $result['message'],
+                'kyc' => $kyc->appPayload($user),
+            ]);
+        }
+
+        $record = $result['data'];
+        $verified = ($record['verified'] ?? false) === true;
+        $name = trim((string) ($record['name'] ?? ''));
+        $masked = trim((string) ($record['masked_aadhaar'] ?? ''));
+
+        if (! $result['ok'] || ! $verified || $name === '' || $masked === '') {
+            return response()->json([
+                'status' => false,
+                'message' => $result['message'] !== '' ? $result['message'] : 'DigiLocker KYC was not completed. KYC was not approved.',
+            ]);
+        }
+
+        $duplicate = User::query()
+            ->where('kyc_status', 1)
+            ->where('document_id', $masked)
+            ->where('id', '!=', $user->id)
+            ->exists();
+
+        if ($duplicate) {
+            return response()->json(['status' => false, 'message' => 'This Aadhaar is already approved for another user.']);
+        }
+
+        unset($record['photo_base64'], $record['documents']);
+        $user->document_type_id = 1;
+        $user->document_id = $masked;
+        $user->aadhaar_card_details = json_encode($record);
+        $user->kyc_status = 1;
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
+            $user->aadhar_kyc_request_id = null;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_method')) {
+            $user->kyc_method = 'digilocker';
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_review_remark')) {
+            $user->kyc_review_remark = null;
+        }
+        $user->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Congratulations, kyc verified!',
+            'user' => new UserResource($user->fresh() ?? $user),
+            'kyc' => $kyc->appPayload($user->fresh() ?? $user),
+        ]);
+    }
 
     public function submit_manual_kyc()
     {
