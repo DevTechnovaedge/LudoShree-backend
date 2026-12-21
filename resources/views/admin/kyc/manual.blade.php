@@ -13,7 +13,7 @@
                 @endif
 
                 @if(empty($manualEnabled))
-                    <div class="alert alert-warning">Manual KYC is off. Choose <strong>Manual KYC</strong> in <a href="{{ url('admin/sitesettings') }}">Site Settings</a>, then save. The app uses the method selected there.</div>
+                    <div class="alert alert-warning">Manual KYC is off. Choose <strong>Manual KYC</strong> in <a href="{{ url('admin/kyc-settings') }}">KYC Settings</a>, then save. The app uses the method selected there.</div>
                 @else
                     <div class="alert alert-success">Manual KYC is on. Users can submit Aadhaar photos, and approval stays with admin.</div>
                 @endif

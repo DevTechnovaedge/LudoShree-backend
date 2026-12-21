@@ -402,72 +402,12 @@
 
                                             <!-- KYC controls -->
                                             <div class="col-md-12">
-                                                <input type="hidden" name="kyc_settings_present" value="1">
                                                 <div class="form-group border rounded p-3 mb-3">
-                                                    <label class="d-block mb-2"><strong>KYC controls</strong></label>
-                                                    <small class="text-muted d-block mb-2">Defaults keep the current app behaviour. Turning KYC off removes the profile option and the deposit/withdrawal KYC checks. A user who is already verified is not asked again.</small>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_enabled" id="kyc_enabled" value="1" {{ (int) old('kyc_enabled', $sitesetting->kyc_enabled ?? 1) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_enabled">KYC enabled</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_show_in_profile" id="kyc_show_in_profile" value="1" {{ (int) old('kyc_show_in_profile', $sitesetting->kyc_show_in_profile ?? 1) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_show_in_profile">Show KYC option in Profile</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_required_for_deposit" id="kyc_required_for_deposit" value="1" {{ (int) old('kyc_required_for_deposit', $sitesetting->kyc_required_for_deposit ?? 0) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_required_for_deposit">Require KYC before deposit</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_required_for_withdrawal" id="kyc_required_for_withdrawal" value="1" {{ (int) old('kyc_required_for_withdrawal', $sitesetting->kyc_required_for_withdrawal ?? 0) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_required_for_withdrawal">Require KYC before every withdrawal</label>
-                                                    </div>
-                                                    @php
-                                                        $selectedKycMethod = old('kyc_method', app(\App\Services\KycPolicy::class)->method());
-                                                    @endphp
-                                                    <div class="mt-3">
-                                                        <strong>KYC method</strong>
-                                                        <small class="text-muted d-block mb-2">Choose one. The app shows only that method. A user who is already verified is not asked again.</small>
-                                                        @error('kyc_method') <div class="text-danger mb-2">{{ $message }}</div> @enderror
-                                                        <div class="border rounded p-2 mb-2 {{ $selectedKycMethod === 'quickekyc' ? 'border-success' : '' }}">
-                                                            <div class="form-check">
-                                                                <input class="form-check-input" type="radio" name="kyc_method" id="kyc_method_quickekyc" value="quickekyc" {{ $selectedKycMethod === 'quickekyc' ? 'checked' : '' }}>
-                                                                <label class="form-check-label" for="kyc_method_quickekyc"><strong>QuickeKYC</strong></label>
-                                                            </div>
-                                                            <small class="text-muted d-block ml-4">User enters Aadhaar, then the OTP sent to the Aadhaar-linked mobile. KYC is approved automatically after a correct OTP.</small>
-                                                        </div>
-                                                        <div class="border rounded p-2 mb-2 {{ $selectedKycMethod === 'apisathi' ? 'border-success' : '' }}">
-                                                            <div class="form-check">
-                                                                <input class="form-check-input" type="radio" name="kyc_method" id="kyc_method_apisathi" value="apisathi" {{ $selectedKycMethod === 'apisathi' ? 'checked' : '' }}>
-                                                                <label class="form-check-label" for="kyc_method_apisathi"><strong>API Sathi</strong></label>
-                                                            </div>
-                                                            <small class="text-muted d-block ml-4">User opens DigiLocker and finishes Aadhaar verification there. API Sathi Aadhaar OTP is not live, so the app does not ask for that OTP.</small>
-                                                        </div>
-                                                        <div class="border rounded p-2 mb-2 {{ $selectedKycMethod === 'manual' ? 'border-success' : '' }}">
-                                                            <div class="form-check">
-                                                                <input class="form-check-input" type="radio" name="kyc_method" id="kyc_method_manual" value="manual" {{ $selectedKycMethod === 'manual' ? 'checked' : '' }}>
-                                                                <label class="form-check-label" for="kyc_method_manual"><strong>Manual KYC</strong></label>
-                                                            </div>
-                                                            <small class="text-muted d-block ml-4">User uploads Aadhaar front and back photos. KYC stays pending until admin checks the photos. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
-                                                        </div>
-                                                    </div>
-                                                    <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
-                                                    <div class="form-group mt-3 mb-0">
-                                                        <label for="quickekyc_api_key">QuickeKYC key</label>
-                                                        <input type="password" class="form-control" id="quickekyc_api_key" name="quickekyc_api_key" autocomplete="new-password" placeholder="{{ \App\Services\QuickEkycKey::masked() !== '' ? 'Saved: '.\App\Services\QuickEkycKey::masked().'  — paste a new key to replace it' : 'Paste QuickeKYC key' }}">
-                                                        @error('quickekyc_api_key') <div class="text-danger">{{ $message }}</div> @enderror
-                                                        <small class="text-muted">Needed when QuickeKYC is selected. Leave blank to keep the saved key. If none is saved, the server key is used. The full key is not shown again.</small>
-                                                    </div>
-                                                    <div class="form-group mt-3 mb-0">
-                                                        <label for="apisathi_api_key">API Sathi key</label>
-                                                        <input type="password" class="form-control" id="apisathi_api_key" name="apisathi_api_key" autocomplete="new-password" placeholder="{{ \App\Services\ApiSathiKey::masked() !== '' ? 'Saved: '.\App\Services\ApiSathiKey::masked().'  — paste a new key to replace it' : 'Paste live_ or test_ key' }}">
-                                                        @error('apisathi_api_key') <div class="text-danger">{{ $message }}</div> @enderror
-                                                        <small class="text-muted">Needed when API Sathi is selected. Leave blank to keep the saved key. The full key is not shown again.</small>
-                                                    </div>
+                                                    <label class="d-block mb-2"><strong>KYC</strong></label>
+                                                    <p class="mb-2">KYC method, provider keys, and deposit or withdrawal rules are managed on the KYC Settings page.</p>
+                                                    <a href="{{ url('admin/kyc-settings') }}" class="btn btn-success btn-sm">Open KYC Settings</a>
                                                 </div>
                                             </div>
-                                            <!-- End KYC controls -->
-
                                             <!-- Ludo King room code validation -->
                                             <div class="col-md-3">
                                                 <div class="form-group">
