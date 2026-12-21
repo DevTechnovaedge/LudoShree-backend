@@ -1,693 +1,553 @@
 @extends('admin.app')
 
 @section('content')
-
-<!-- Main content -->
-<section class="content">
-    <div class="container">
-        <div class="row">
-            <!-- left column -->
-            <div class="col-md-12">
-                <!-- general form elements -->
-                <div class="card mt-4">
-                    
-                    <div class="card-header bg-theme">
-                    
-                        <div class="row">
-                            <div class="col-sm-6">
-                                <h5 class="m-0">Site Settings</h5>
-                            </div><!-- /.col -->
-                        </div><!-- /.row -->
-                    </div>
-                    <!-- form start -->
-                    <form method="post" action="{{ route('admin::sitesettings.update',$sitesetting->id) }}" enctype="multipart/form-data">
-                    
-                        @csrf
-                        @method('PUT')
-                        <div class="card-body px-5">
-                        @if(session()->has('back_msg'))
-                        {!! session()->get('back_msg') !!}
-                    @endif
-                            <div class="row">
-                                <!-- Basic Details -->
-                                <div class="col-md-12">
-                                    <details open class="my-2" style="padding: 12px; ">
-                                        <summary>Basic Details</summary>
-                                        <div class="row p-4">
-
-                                            <!-- Site Name -->
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label for="name">Site Name</label>
-                                                    <input type="text" class="form-control" id="site_name" name="site_name" placeholder="Enter site name" value="{{ old('site_name', $sitesetting->site_name) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Site Name -->
-
-                                            <div class="form-group col-md-4">
-                                                <label for="logo">Logo</label>
-                                                <input type="file" class="form-control" name="site_logo" id="logo" accept="image/*">
-                                                @if (isset($sitesetting->logo) && $sitesetting->logo != '')
-                                                <a target='_blank' href="{{ asset('storage/site').'/'.$sitesetting->logo }}" class='text-primary'>View</a>
-                                                <input type="hidden" class="form-control" name="old_site_logo" value="{{ $sitesetting->logo }}">
-                                                @endif
-                                            </div>
-
-                                            <div class="form-group col-md-4">
-                                                <label for="fav-icon">Fav-icon</label>
-                                                <input type="file" class="form-control" name="site_fav_icon" id="fav-icon" accept="image/*">
-                                                @if (isset($sitesetting->fav_icon) && $sitesetting->fav_icon != '')
-                                                <a target='_blank' href="{{ asset('storage/site').'/'.$sitesetting->fav_icon }}" class='text-primary'>View</a>
-                                                <input type="hidden" class="form-control" name="old_site_fav_icon" value="{{ $sitesetting->fav_icon }}">
-                                                @endif
-                                            </div>
-
-                                            <!-- Bg Theme Color -->
-                                            <div class="col-md-4 align-self-center">
-                                                <div class="form-group">
-                                                    <label for="" class="pr-2">Background Color 1</label>
-                                                    <input type="color" class="" name="theme[bg_color_one]" value="{{ site_setting()->theme->bg_color_one ?? '#ffffff' }}">
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-4 align-self-center">
-                                                <div class="form-group">
-                                                    <label for="" class="pr-2">Background Color 2</label>
-                                                    <input type="color" class="" name="theme[bg_color_two]" value="{{ site_setting()->theme->bg_color_two ?? '#ffffff' }}">
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-4 align-self-center">
-                                                <div class="form-group">
-                                                    <label for="" class="pr-2">Background Text Color</label>
-                                                    <input type="color" class="" name="theme[bg_text_color_one]" value="{{ site_setting()->theme->bg_text_color_one ?? '#ffffff' }}">
-                                                </div>
-                                            </div>
-
-                                            <!-- Bg Theme Color -->
-
-                                            <!-- Mobile -->
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label for="mobile">Mobile</label>
-                                                    <input type="text" class="form-control" id="mobile" name="mobile" placeholder="Enter mobile" value="{{ old('mobile', $sitesetting->mobile) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Mobile -->
-
-                                            <!-- Email -->
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label for="">Email</label>
-                                                    <input type="text" class="form-control" name="email" placeholder="Enter email" value="{{ old('email', $sitesetting->email) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Email -->
-
-                                            <!-- Theme -->
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label for="theme_type">Theme Type</label>
-                                                    <select type="text" class="form-control" id="theme_type" name="theme_type">
-                                                        <option value="" disabled selected>Choose...</option>
-                                                        <option value="light_mode" {{ ( old('theme_type', $sitesetting->theme_type ?? '') == 'light_mode' ) ? 'selected' : '' }}>Light</option>
-                                                        <option value="dark_mode" {{ ( old('theme_type', $sitesetting->theme_type ?? '') == 'dark_mode' ) ? 'selected' : '' }}>Dark</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <!-- End Theme -->
-
-                                        </div>
-                                    </details>
-                                </div>
-                                <!-- End Basic Details -->
-
-                                <!-- App Setting -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px;" open>
-                                        <summary>App Setting</summary>
-                                        <div class="row p-4">
-                                            <!-- App Version -->
-                                            <div class="col-md-3">
-                                                <label for="">App Version</label>
-                                                <input type="text" class="form-control" name="app_details[app_version]" placeholder="Enter app version" value="{{ $sitesetting->app_details->app_version ?? '' }}">
-                                            </div>
-                                            <!-- End App Version -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="force_update">Force Update</label>
-                                                    <select type="text" class="form-control" name="app_details[is_force_update]">
-                                                        <option value="1" @selected(($sitesetting->app_details->is_force_update ?? 0) == 1)>Yes</option>
-                                                        <option value="0" @selected(($sitesetting->app_details->is_force_update ?? 0) == 0)>No</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <!-- End App Version -->
-
-                                            <!-- APK File -->
-                                             <div class="col-md-3">
-                                            <div class="form-group">
-                                                <label for="apk_file">APK File</label>
-                                                <input type="file" class="form-control" name="site_apk_file" id="apk_file" accept=".apk">
-                                                <input type="hidden" class="form-control" name="old_site_apk_file" value="{{ $sitesetting->apk_file ?? '' }}">
-                                                @if ($sitesetting->apk_file ?? 0)
-                                                <a target='_blank' href="{{ $sitesetting->apk_file_url }}" class='text-primary'>Download</a>
-                                                @endif
-                                            </div>
-                                            </div>
-                                            
-                                            <!-- End APK File -->
-                                        </div>
-                                    </details>
-                                </div>
-
-                                <!-- Payment Gateway -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px;" open>
-                                        <summary>Payment Gateway</summary>
-                                        <div class="row p-4">
-                                            <!-- Payment Gateway -->
-                                            <div class="col-md-3">
-                                                <label for="">Payment Gateway</label>
-                                                <select name="payment_gateway" id="payment_gateway" class="form-control">
-                                                    <option value="" disabled selected>Choose...</option>
-                                                    <option value="manually" {{ ( $sitesetting->payment_gateway ?? '' ) == 'manually' ? 'selected' : '' }}>Manually</option>
-                                                    <option value="cashfree" {{ ( $sitesetting->payment_gateway ?? '' ) == 'cashfree' ? 'selected' : '' }}>Cashfree</option>
-                                                    <option value="rozarpay" {{ ( $sitesetting->payment_gateway ?? '' ) == 'rozarpay' ? 'selected' : '' }}>Rozarpay</option>
-                                                    <option value="upigateway" {{ ( $sitesetting->payment_gateway ?? '' ) == 'upigateway' ? 'selected' : '' }}>UPI Gateway (ekqr)</option>
-                                                    <option value="imbpay" {{ ( $sitesetting->payment_gateway ?? '' ) == 'imbpay' ? 'selected' : '' }}>IMB Pay</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-9 d-flex align-items-end">
-                                                <a href="{{ url('admin/payment-settings') }}" class="btn btn-success mb-2">Open payment methods — IMB Pay and others</a>
-                                            </div>
-                                            <!-- End Payment Gateway -->
-                                        </div>
-
-                                        <div class="row px-4">
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="">Cashfree API KEY</label>
-                                                    <input type="text" class="form-control" name="cashfree_api_key" placeholder="Enter cashfree api key" value="{{ $sitesetting->cashfree_api_key ?? '' }}">
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="">Cashfree API SECRET</label>
-                                                    <input type="text" class="form-control" name="cashfree_api_secret" placeholder="Enter cashfree api secret" value="{{ $sitesetting->cashfree_api_secret ?? '' }}">
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="">Rozarpay API KEY</label>
-                                                    <input type="text" class="form-control" name="rozarpay_api_key" placeholder="Enter rozarpay api key" value="{{ $sitesetting->rozarpay_api_key ?? '' }}">
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="">Rozarpay API SECRET</label>
-                                                    <input type="text" class="form-control" name="rozarpay_api_secret" placeholder="Enter rozarpay api secret" value="{{ $sitesetting->rozarpay_api_secret ?? '' }}">
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-12">
-                                                <div class="form-group">
-                                                    <label for="">UPI Gateway API KEY</label>
-                                                    <input type="text" class="form-control" name="upigateway_api_key" placeholder="Enter UPI Gateway (ekqr) api key" value="{{ $sitesetting->upigateway_api_key ?? '' }}">
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-12">
-                                                <div class="form-group">
-                                                    <label for="imbpay_api_token">IMB Pay API token</label>
-                                                    <input type="password" class="form-control" id="imbpay_api_token" name="imbpay_api_token" autocomplete="new-password" placeholder="{{ filled($sitesetting->imbpay_api_token ?? null) ? 'Saved — paste a new token to replace it' : 'Paste the token from IMB API Account Settings' }}">
-                                                    <small class="text-muted">Leave blank to keep the saved token. To turn on more than one method, use Payment Gateways.</small>
-                                                </div>
-                                            </div>
-                                            
-                                        </div>
-                                    </details>
-                                </div>
-
-                                <!-- OTP / SMS Gateway -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px;" open>
-                                        <summary>OTP / SMS Gateway</summary>
-                                        <div class="row p-4">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label for="sms_otp_provider">OTP Provider</label>
-                                                    <select name="sms_otp_provider" id="sms_otp_provider" class="form-control">
-                                                        <option value="fast2sms" {{ ( $sitesetting->sms_otp_provider ?? 'fast2sms' ) == 'fast2sms' ? 'selected' : '' }}>1 — Fast2SMS (existing)</option>
-                                                        <option value="vb_http" {{ ( $sitesetting->sms_otp_provider ?? '' ) == 'vb_http' ? 'selected' : '' }}>2 — VB HTTP GET (custom URL below)</option>
-                                                    </select>
-                                                    <small class="text-muted d-block mt-1">Option 1 uses your Fast2SMS env key. Option 2 calls the URL template on each OTP send.</small>
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-8">
-                                                <div class="form-group">
-                                                    <label for="sms_vb_api_url_template">VB HTTP URL template (option 2 only)</label>
-                                                    <input type="text" class="form-control" name="sms_vb_api_url_template" id="sms_vb_api_url_template"
-                                                        placeholder="https://78.46.58.54/vb/apikey.php?apikey=...&number=8104057472&message=Your%20OTP%20IS%20{var}%20..."
-                                                        value="{{ $sitesetting->sms_vb_api_url_template ?? '' }}">
-                                                    <small class="text-muted">Only two changes at send time: the whole value after <code>number=</code> (until <code>&amp;</code>) becomes the requesting mobile (10 digits). Only <code>{var}</code> is substituted — with the OTP inside <code>message=…</code>, e.g. <code>Your%20OTP%20IS%20{var}%20.</code> Everything else including every <code>%20</code> stays exactly as saved. HTTPS-to-IP uses <code>withoutVerifying()</code> unless <code>SMS_VB_HTTP_VERIFY_SSL=true</code> in <code>.env</code>.</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </details>
-                                </div>
-                                <!-- End OTP / SMS Gateway -->
-
-                                <!-- Game Setting -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px;" open>
-                                        <summary>Game Setting</summary>
-
-                                        <div class="row p-4">
-
-                                            <!-- Deposit Scanner -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="deposit-scanner-img">Deposit Scanner Image</label>
-                                                    <input type="file" class="form-control" name="site_deposit_scanner_img" id="deposit-scanner-img" accept="image/*">
-                                                    @if (isset($sitesetting->deposit_scanner_img) && $sitesetting->deposit_scanner_img != '')
-                                                    <a target='_blank' href="{{ $sitesetting->deposit_scanner_img_url }}" class='text-primary'>View</a>
-                                                    <input type="hidden" class="form-control" name="old_site_deposit_scanner_img" value="{{ $sitesetting->deposit_scanner_img }}">
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <!-- End Deposit Scanner -->
-
-                                            <!-- UPI ID -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="upi_id">UPI ID</label>
-                                                    <input type="text" class="form-control" name="upi_id" placeholder="Enter UPI ID" value="{{ old('upi_id', $sitesetting->upi_id) }}">
-                                                    <!--<small class="text-muted">( Game play issue/ Deposit issue )</small>-->
-                                                </div>
-                                            </div>
-                                            <!-- End UPI ID -->
-
-                                            <!-- Whatsapp Number -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="whatsapp_support">Whatsapp support</label>
-                                                    <input type="text" class="form-control" name="whatsapp_support" placeholder="Enter whatsapp support" value="{{ old('whatsapp_support', $sitesetting->whatsapp_support) }}">
-                                                    <!--<small class="text-muted">( Game play issue/ Deposit issue )</small>-->
-                                                </div>
-                                            </div>
-                                            <!-- End Whatsapp Number -->
-                                            
-                                            <!-- Deposit Issue Number -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="whatsapp_support">Deposit Issue Mobile</label>
-                                                    <input type="text" class="form-control" name="deposit_issue_support_mobile" placeholder="Enter Deposit Issue Mobile" value="{{ old('deposit_issue_support_mobile', $sitesetting->deposit_issue_support_mobile) }}">
-                                                    <!--<small class="text-muted">( Game play issue/ Deposit issue )</small>-->
-                                                </div>
-                                            </div>
-                                            <!-- End Deposit Issue Number -->
-                                            
-                                            <!-- Game Play Issue Number -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="whatsapp_support">Game Play Issue Mobile</label>
-                                                    <input type="text" class="form-control" name="game_play_issue_support_mobile" placeholder="Enter Game Play Issue Mobile" value="{{ old('game_play_issue_support_mobile', $sitesetting->game_play_issue_support_mobile) }}">
-                                                    <!--<small class="text-muted">( Game play issue/ Game Play issue )</small>-->
-                                                </div>
-                                            </div>
-                                            <!-- End Game Play Issue Number -->
-
-                                            <!-- Telegram Number -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Telegram support</label>
-                                                    <input type="text" class="form-control" name="telegram_support" placeholder="Enter telegram support" value="{{ old('telegram_support', $sitesetting->telegram_support) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Telegram Number -->
-
-                                            <!-- YouTube Help Video -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">YouTube Help Video</label>
-                                                    <input type="text" class="form-control" name="youtube_help_video" placeholder="Enter YouTube Help Video" value="{{ old('youtube_help_video', $sitesetting->youtube_help_video) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End YouTube Help Video -->
-
-                                            <!-- Penalty amount -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Penalty amount</label>
-                                                    <input type="text" class="form-control" name="penalty_amount" placeholder="Enter penalty amount"  value="{{ old('penalty_amount', $sitesetting->penalty_amount) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Penalty amount -->
-
-                                            <!-- Minimum Game play amount -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Minimum Game play amount</label>
-                                                    <input type="text" class="form-control" name="minimum_game_play_amount" placeholder="Enter Minimum Game play amount" value="{{ old('minimum_game_play_amount', $sitesetting->minimum_game_play_amount) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Minimum Game play amount -->
-
-                                            <!-- Maximum Game play amount -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Maximum Game play amount</label>
-                                                    <input type="text" class="form-control" name="maximum_game_play_amount" placeholder="Enter maximum Game play amount" value="{{ old('maximum_game_play_amount', $sitesetting->maximum_game_play_amount) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Maximum Game play amount -->
-
-                                            <!-- Minimum deposit amount -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Minimum deposit amount</label>
-                                                    <input type="text" class="form-control" name="minimum_deposit_amount" placeholder="Enter minimum deposit amount" value="{{ old('minimum_deposit_amount', $sitesetting->minimum_deposit_amount) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Minimum deposit amount -->
-
-                                            <!-- Maximum deposit amount -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Maximum deposit amount</label>
-                                                    <input type="text" class="form-control" name="maximum_deposit_amount" placeholder="Enter maximum deposit amount"  value="{{ old('maximum_deposit_amount', $sitesetting->maximum_deposit_amount) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Maximum deposit amount -->
-
-                                            <!-- Minimum withdrawal limit -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Minimum withdrawal limit</label>
-                                                    <input type="text" class="form-control" name="minimum_withdrawal_limit" placeholder="Enter minimum withdrawal limit" value="{{ old('minimum_withdrawal_limit', $sitesetting->minimum_withdrawal_limit) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Minimum withdrawal limit -->
-
-                                            <!-- Maximum withdrawal limit -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Maximum withdrawal limit</label>
-                                                    <input type="text" class="form-control" name="maximum_withdrawal_limit" placeholder="Enter maximum withdrawal limit" value="{{ old('maximum_withdrawal_limit', $sitesetting->maximum_withdrawal_limit) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Maximum withdrawal limit -->
-
-                                            <!-- Without kyc withdrawal limit -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Without kyc withdrawal limit</label>
-                                                    <input type="text" class="form-control" name="without_kyc_withdrawal_limit" placeholder="Enter without kyc withdrawal limit" value="{{ old('without_kyc_withdrawal_limit', $sitesetting->without_kyc_withdrawal_limit) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Without kyc withdrawal limit -->
-
-                                            <!-- KYC controls -->
-                                            <div class="col-md-12">
-                                                <div class="form-group border rounded p-3 mb-3">
-                                                    <label class="d-block mb-2"><strong>KYC</strong></label>
-                                                    <p class="mb-2">KYC method, provider keys, and deposit or withdrawal rules are managed on the KYC Settings page.</p>
-                                                    <a href="{{ url('admin/kyc-settings') }}" class="btn btn-success btn-sm">Open KYC Settings</a>
-                                                </div>
-                                            </div>
-                                            <!-- Ludo King room code validation -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="lk_room_code_validation">Ludo King room code check</label>
-                                                    <select type="text" class="form-control {{ ((int) ($sitesetting->lk_room_code_validation ?? 1) === 1) ? 'border-success' : 'border-danger' }}" id="lk_room_code_validation" name="lk_room_code_validation">
-                                                        <option value="1" {{ (int) old('lk_room_code_validation', $sitesetting->lk_room_code_validation ?? 1) === 1 ? 'selected' : '' }}>Active</option>
-                                                        <option value="0" {{ (int) old('lk_room_code_validation', $sitesetting->lk_room_code_validation ?? 1) === 0 ? 'selected' : '' }}>Deactive</option>
-                                                    </select>
-                                                    <small class="text-muted">When active, room code is checked on Ludo King before it is saved.</small>
-                                                </div>
-                                            </div>
-                                            <!-- End Ludo King room code validation -->
-
-                                            <!-- Ulta Ludo -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="ulta_ludo">Ulta Ludo</label>
-                                                    <select type="text" class="form-control {{ (($sitesetting->ulta_ludo_status ?? '') == 1) ? 'border-success' : 'border-danger' }}" id="ulta_ludo" name="ulta_ludo_status">
-                                                        <option value="" disabled selected>Choose...</option>
-                                                        <option value="1" {{ ( old('ulta_ludo_status', $sitesetting->ulta_ludo_status ?? '') == 1 ) ? 'selected' : '' }}>Active</option>
-                                                        <option value="0" {{ ( old('ulta_ludo_status', $sitesetting->ulta_ludo_status ?? '') == 0 ) ? 'selected' : '' }}>Deactive</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <!-- End Ulta Ludo -->
-                                             
-                                            <!-- All withdrawal -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="all_withdrawal">All withdrawal</label>
-                                                    <select type="text" class="form-control {{ (($sitesetting->all_withdrawal_status ?? '') == 1) ? 'border-success' : 'border-danger' }}" id="all_withdrawal" name="all_withdrawal_status">
-                                                        <option value="" disabled selected>Choose...</option>
-                                                        <option value="1" {{ ( old('all_withdrawal_status', $sitesetting->all_withdrawal_status ?? '') == 1 ) ? 'selected' : '' }}>Active</option>
-                                                        <option value="0" {{ ( old('all_withdrawal_status', $sitesetting->all_withdrawal_status ?? '') == 0 ) ? 'selected' : '' }}>Deactive</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <!-- End All withdrawal -->
-
-                                            <!-- Refer -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="all_refer">All Refer</label>
-                                                    <select type="text" class="form-control {{ (($sitesetting->all_refer_status ?? '') == 1) ? 'border-success' : 'border-danger' }}" id="all_refer" name="all_refer_status">
-                                                        <option value="" disabled selected>Choose...</option>
-                                                        <option value="1" {{ ( old('all_refer_status', $sitesetting->all_refer_status ?? '') == 1 ) ? 'selected' : '' }}>Active</option>
-                                                        <option value="0" {{ ( old('all_refer_status', $sitesetting->all_refer_status ?? '') == 0 ) ? 'selected' : '' }}>Deactive</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <!-- End Refer -->
-
-                                            <!-- Withdrawal Status -->
-                                            <div class="col-2">
-                                                <div class="form-group">
-                                                    <label for="name">Withdrawal Status</label>
-                                                    <br>
-                                                    {!! $sitesetting->all_withdrawal_status_view !!}
-                                                </div>
-                                            </div>
-                                            <!-- End Withdrawal Status -->
-
-                                            <!-- All Refer Status -->
-                                            <div class="col-2">
-                                                <div class="form-group">
-                                                    <label for="name">All Refer Status</label>
-                                                    <br>
-                                                    {!! $sitesetting->all_refer_status_view !!}
-                                                </div>
-                                            </div>
-                                            <!-- End Refer Status -->
-
-                                            <!-- Refer to -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="refer_to">Refer to</label>
-                                                    <select type="text" class="form-control" id="refer_to" name="refer_to">
-                                                        <option value="" disabled selected>Choose...</option>
-                                                        <option value="win_amount" {{ ( old('refer_to', $sitesetting->refer_to ?? '') == 'win_amount' ) ? 'selected' : '' }}>Win Amount</option>
-                                                        <option value="game_amount" {{ ( old('refer_to', $sitesetting->refer_to ?? '') == 'game_amount' ) ? 'selected' : '' }}>Game Amount</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <!-- End Refer to -->
-
-                                            <!-- Win to Game Cashback Percentage -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Win to Game Cashback ( % )</label>
-                                                    <input type="text" class="form-control" name="win_to_game_cashback_percentage" placeholder="Enter Win to Game Cashback (%)" value="{{ old('win_to_game_cashback_percentage', $sitesetting->win_to_game_cashback_percentage) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Win to Game Cashback Percentage -->
-
-                                            <!-- Minimum Win Amount -->
-                                            <div class="col-md-3">
-                                                <div class="form-group">
-                                                    <label for="">Minimum Win Amount</label>
-                                                    <input type="text" class="form-control" name="minimum_win_amount" placeholder="Enter Minimum Win Amount" value="{{ old('minimum_win_amount', $sitesetting->minimum_win_amount) }}">
-                                                </div>
-                                            </div>
-                                            <!-- End Minimum Win Amount -->
-                                            
-                                            <!-- Privacy Policy -->
-                                            <div class="col-md-12">
-                                                <div class="form-group">
-                                                    <label for="">Privacy Policy</label>
-                                                    <textarea class="form-control ckeditor" name="privacy_policy" placeholder="Enter privacy policy">{{ old('privacy_policy', $sitesetting->privacy_policy) }}</textarea>
-                                                </div>
-                                            </div>
-                                            <!-- End Privacy Policy -->
-
-                                            <!-- Rules -->
-                                            <div class="col-md-12">
-                                                <div class="form-group">
-                                                    <label for="">Rules</label>
-                                                    <textarea class="form-control ckeditor" name="rules" placeholder="Enter rules">{{ old('rules', $sitesetting->rules) }}</textarea>
-                                                </div>
-                                            </div>
-                                            <!-- End Rules -->
-
-                                            <!-- Important Notification -->
-                                            <div class="col-md-12">
-                                                <div class="form-group">
-                                                    <label for="">Important Notification</label>
-                                                    <textarea class="form-control ckeditor" name="important_notification" placeholder="Enter important notification">{{ old('important_notification', $sitesetting->important_notification) }}</textarea>
-                                                </div>
-                                            </div>
-                                            <!-- End Rules -->
-                                        </div>
-                                    </details>
-                                </div>
-                                <!-- Game Setting -->
-
-                                <!-- Address -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px; ">
-                                        <summary>Address details</summary>
-
-                                        <div class="row p-4">
-                                            <div class="form-group col-md-6">
-                                                <label for="streetAddress">Street Address</label>
-                                                <input type="text" class="form-control" id="streetAddress" name="address[streetAddress]" placeholder="Enter Street Address" value="{{ old('address[streetAddress]', $sitesetting->address->streetAddress) }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="addressLocality">Address Locality</label>
-                                                <input type="text" class="form-control" id="addressLocality" name="address[addressLocality]" placeholder="Enter Address Locality" value="{{ old('address[streetAddress]', $sitesetting->address->addressLocality) }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="addressRegion">Address Region</label>
-                                                <input type="text" class="form-control" id="addressRegion" name="address[addressRegion]" placeholder="Enter Address Region" value="{{ old('address[streetAddress]', $sitesetting->address->addressRegion) }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="postalCode">Postal Code</label>
-                                                <input type="text" class="form-control" id="postalCode" name="address[postalCode]" placeholder="Enter Postal Code" value="{{ old('address[streetAddress]', $sitesetting->address->postalCode) }}">
-                                            </div>
-
-
-                                        </div>
-                                    </details>
-                                </div>
-                                <!-- End Address -->
-
-
-                                <!-- Social Links -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px; ">
-                                        <summary>Social Links</summary>
-                                        <div class="row p-4">
-                                            <div class="form-group col-md-6">
-                                                <label for="facebook">Facebook</label>
-                                                <input type="url" class="form-control" id="facebook" name="socialLinks[facebook]" placeholder="Enter facebook URL" value="{{ old('socialLinks[facebook]', $sitesetting->socialLinks->facebook ?? '') }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="twitter">Twitter</label>
-                                                <input type="url" class="form-control" id="twitter" name="socialLinks[twitter]" placeholder="Enter twitter URL" value="{{ old('socialLinks[twitter]', $sitesetting->socialLinks->twitter ?? '') }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="youtube">Youtube</label>
-                                                <input type="url" class="form-control" id="youtube" name="socialLinks[youtube]" placeholder="Enter youtube URL" value="{{ old('socialLinks[youtube]', $sitesetting->socialLinks->youtube ?? '') }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="instagram">Instagram</label>
-                                                <input type="url" class="form-control" id="instagram" name="socialLinks[instagram]" placeholder="Enter instagram URL" value="{{ old('socialLinks[instagram]', $sitesetting->socialLinks->instagram ?? '') }}">
-                                            </div>
-
-                                            <div class="form-group col-md-6">
-                                                <label for="linkedin">Linkedin</label>
-                                                <input type="url" class="form-control" id="linkedin" name="socialLinks[linkedin]" placeholder="Enter linkedin URL" value="{{ old('socialLinks[linkedin]', $sitesetting->socialLinks->linkedin ?? '') }}">
-                                            </div>
-                                        </div>
-                                    </details>
-                                </div>
-                                <!-- Social Links -->
-
-                                <!-- Additonal Details -->
-                                <div class="col-md-12">
-                                    <details class="my-2" style="padding: 12px; ">
-                                        <summary>Additonal details</summary>
-
-                                        <div class="row p-4">
-                                            <div class="col-md-12">
-                                                <div class="form-group">
-                                                    <label for="header_line">Header Line</label>
-                                                    <input type="text" class="form-control" id="header_line" name="header_line" placeholder="Enter header line" value="{{ old('header_line', $sitesetting->header_line) }}">
-                                                </div>
-                                            </div>
-
-
-                                            <div class="form-group col-md-12">
-                                                <label for="top_header_text">Top Header Text</label>
-                                                <textarea class="form-control" id="top_header_text" name="top_header_text" placeholder="Enter top header text">{{ old('top_header_text', $sitesetting->top_header_text) }}</textarea>
-                                            </div>
-
-                                            <div class="form-group col-md-12">
-                                                <label for="footer_text">Footer Text</label>
-                                                <textarea class="form-control" id="footer_text" name="footer_text" placeholder="Enter footer text">{{ old('footer_text', $sitesetting->footer_text) }}</textarea>
-                                            </div>
-
-                                            <div class="form-group col-md-12">
-                                                <label for="disclaimer">Disclaimer</label>
-                                                <textarea class="form-control" id="disclaimer" name="disclaimer" rows="10" placeholder="Enter disclaimer here">{{ old('disclaimer', $sitesetting->disclaimer) }}</textarea>
-                                            </div>
-
-                                            <div class="form-group col-md-12">
-                                                <label for="custom_css">Custom CSS</label>
-                                                <textarea class="form-control" id="custom_css" name="custom_css" rows="10" placeholder="Enter Custom CSS here">{{ old('footer_text', $sitesetting->custom_css) }}</textarea>
-                                            </div>
-
-                                            <div class="form-group col-md-12">
-                                                <label for="custom_css">Custom JS</label>
-                                                <textarea class="form-control" id="custom_js" name="custom_js" rows="10" placeholder="Enter Custom JS here">{{ old('footer_text', $sitesetting->custom_js) }}</textarea>
-                                            </div>
-
-                                        </div>
-                                    </details>
-                                </div>
-                                <!-- End Additonal Details -->
-
-                            </div>
-                            <!-- /.card-body -->
-
-                            <div class="text-center">
-
-                                <button type="submit" class="btn bg-theme my-2">Update</button>
-                            </div>
-                    </form>
-                </div>
-                <!-- /.card -->
+@php
+    $s = $sitesetting;
+    $sections = [
+        'general' => 'General',
+        'app' => 'App',
+        'payments' => 'Payments',
+        'rules' => 'Game & wallet',
+        'features' => 'Switches',
+        'support' => 'Support',
+        'otp' => 'OTP / SMS',
+        'content' => 'App content',
+        'more' => 'Address & more',
+    ];
+@endphp
+<section class="content set-page">
+    <div class="container-fluid">
+        <div class="set-hero">
+            <div>
+                <div class="set-kicker">Admin</div>
+                <h2>Settings</h2>
+                <p>Everything for the site and app in one place. Payment methods and KYC have their own pages, linked below.</p>
+            </div>
+            <div class="set-hero-links">
+                <a href="{{ url('admin/payment-settings') }}">Payment methods</a>
+                <a href="{{ url('admin/kyc-settings') }}">KYC settings</a>
             </div>
         </div>
-    </div><!-- /.container-fluid -->
-</section>
-<!-- /.content -->
 
+        @if(session()->has('back_msg'))
+            <div class="alert alert-success set-alert">{!! strip_tags(session()->get('back_msg'), '<b><strong>') !!}</div>
+        @endif
+        @if($errors->any())
+            <div class="alert alert-danger set-alert">{{ $errors->first() }}</div>
+        @endif
+
+        <nav class="set-nav" aria-label="Settings sections">
+            @foreach($sections as $anchor => $label)
+                <a href="#set-{{ $anchor }}">{{ $label }}</a>
+            @endforeach
+        </nav>
+
+        <form method="post" action="{{ route('admin::sitesettings.update', $s->id) }}" enctype="multipart/form-data" id="site-settings-form">
+            @csrf
+            @method('PUT')
+
+            {{-- General --}}
+            <div class="set-card" id="set-general">
+                <div class="set-card-head">
+                    <h3>General</h3>
+                    <p>Name, logo, contact details and colours.</p>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="site_name">Site name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="site_name" name="site_name" required placeholder="Ludo Shree" value="{{ old('site_name', $s->site_name) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="mobile">Mobile</label>
+                        <input type="text" class="form-control" id="mobile" name="mobile" placeholder="10-digit number" value="{{ old('mobile', $s->mobile) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="email">Email</label>
+                        <input type="text" class="form-control" id="email" name="email" placeholder="support@example.com" value="{{ old('email', $s->email) }}">
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        <label for="logo">Logo</label>
+                        <div class="set-file">
+                            @if(filled($s->logo))
+                                <a href="{{ asset('storage/site').'/'.$s->logo }}" target="_blank" rel="noopener"><img src="{{ asset('storage/site').'/'.$s->logo }}" alt="Current logo"></a>
+                                <input type="hidden" name="old_site_logo" value="{{ $s->logo }}">
+                            @endif
+                            <input type="file" class="form-control" name="site_logo" id="logo" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="fav-icon">Favicon</label>
+                        <div class="set-file">
+                            @if(filled($s->fav_icon))
+                                <a href="{{ asset('storage/site').'/'.$s->fav_icon }}" target="_blank" rel="noopener"><img src="{{ asset('storage/site').'/'.$s->fav_icon }}" alt="Current favicon"></a>
+                                <input type="hidden" name="old_site_fav_icon" value="{{ $s->fav_icon }}">
+                            @endif
+                            <input type="file" class="form-control" name="site_fav_icon" id="fav-icon" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="theme_type">Theme</label>
+                        <select class="form-control" id="theme_type" name="theme_type">
+                            <option value="" disabled selected>Choose...</option>
+                            <option value="light_mode" {{ old('theme_type', $s->theme_type ?? '') == 'light_mode' ? 'selected' : '' }}>Light</option>
+                            <option value="dark_mode" {{ old('theme_type', $s->theme_type ?? '') == 'dark_mode' ? 'selected' : '' }}>Dark</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="d-block">Admin colours</label>
+                        <div class="set-colors">
+                            <label><input type="color" name="theme[bg_color_one]" value="{{ site_setting()->theme->bg_color_one ?? '#ffffff' }}"> Background 1</label>
+                            <label><input type="color" name="theme[bg_color_two]" value="{{ site_setting()->theme->bg_color_two ?? '#ffffff' }}"> Background 2</label>
+                            <label><input type="color" name="theme[bg_text_color_one]" value="{{ site_setting()->theme->bg_text_color_one ?? '#ffffff' }}"> Text</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- App --}}
+            <div class="set-card" id="set-app">
+                <div class="set-card-head">
+                    <h3>App</h3>
+                    <p>Version users must have, and the APK download.</p>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="app_version">App version</label>
+                        <input type="text" class="form-control" id="app_version" name="app_details[app_version]" placeholder="e.g. 1.0.12" value="{{ $s->app_details->app_version ?? '' }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="force_update">Force update</label>
+                        <select class="form-control" id="force_update" name="app_details[is_force_update]">
+                            <option value="1" @selected(($s->app_details->is_force_update ?? 0) == 1)>Yes — old versions must update</option>
+                            <option value="0" @selected(($s->app_details->is_force_update ?? 0) == 0)>No — update is optional</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="apk_file">APK file</label>
+                        <input type="file" class="form-control" name="site_apk_file" id="apk_file" accept=".apk">
+                        <input type="hidden" name="old_site_apk_file" value="{{ $s->apk_file ?? '' }}">
+                        @if($s->apk_file ?? 0)
+                            <a href="{{ $s->apk_file_url }}" target="_blank" rel="noopener" class="set-link">Download current APK</a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- Payments --}}
+            <div class="set-card set-card-accent" id="set-payments">
+                <div class="set-card-head">
+                    <h3>Payments</h3>
+                    <p>Deposit limits are set here. Gateways, keys, UPI ID and QR are on the Payment methods page.</p>
+                </div>
+                <div class="set-pay">
+                    <div class="set-pay-info">
+                        <div><span>Default for current app</span><strong>{{ $payments['default'] }}</strong></div>
+                        <div>
+                            <span>Turned on</span>
+                            <div class="set-chips">
+                                @foreach($payments['enabled'] as $label)
+                                    <em>{{ $label }}</em>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{{ url('admin/payment-settings') }}" class="btn btn-success">Manage payment methods</a>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6 form-group">
+                        <label for="minimum_deposit_amount">Minimum deposit (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="minimum_deposit_amount" name="minimum_deposit_amount" value="{{ old('minimum_deposit_amount', $s->minimum_deposit_amount) }}">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="maximum_deposit_amount">Maximum deposit (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="maximum_deposit_amount" name="maximum_deposit_amount" value="{{ old('maximum_deposit_amount', $s->maximum_deposit_amount) }}">
+                    </div>
+                </div>
+            </div>
+
+            {{-- Game & wallet --}}
+            <div class="set-card" id="set-rules">
+                <div class="set-card-head">
+                    <h3>Game &amp; wallet</h3>
+                    <p>Game amounts, withdrawals, penalty, cashback and referral.</p>
+                </div>
+                <div class="set-sub">Game</div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="minimum_game_play_amount">Minimum game amount (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="minimum_game_play_amount" name="minimum_game_play_amount" value="{{ old('minimum_game_play_amount', $s->minimum_game_play_amount) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="maximum_game_play_amount">Maximum game amount (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="maximum_game_play_amount" name="maximum_game_play_amount" value="{{ old('maximum_game_play_amount', $s->maximum_game_play_amount) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="penalty_amount">Penalty amount (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="penalty_amount" name="penalty_amount" value="{{ old('penalty_amount', $s->penalty_amount) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="minimum_win_amount">Minimum win amount (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="minimum_win_amount" name="minimum_win_amount" value="{{ old('minimum_win_amount', $s->minimum_win_amount) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="win_to_game_cashback_percentage">Win → game cashback (%)</label>
+                        <input type="number" min="0" max="100" step="any" class="form-control" id="win_to_game_cashback_percentage" name="win_to_game_cashback_percentage" value="{{ old('win_to_game_cashback_percentage', $s->win_to_game_cashback_percentage) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="refer_to">Referral bonus goes to</label>
+                        <select class="form-control" id="refer_to" name="refer_to">
+                            <option value="" disabled selected>Choose...</option>
+                            <option value="win_amount" {{ old('refer_to', $s->refer_to ?? '') == 'win_amount' ? 'selected' : '' }}>Win wallet</option>
+                            <option value="game_amount" {{ old('refer_to', $s->refer_to ?? '') == 'game_amount' ? 'selected' : '' }}>Game wallet</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="set-sub">Withdrawal</div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="minimum_withdrawal_limit">Minimum withdrawal (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="minimum_withdrawal_limit" name="minimum_withdrawal_limit" value="{{ old('minimum_withdrawal_limit', $s->minimum_withdrawal_limit) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="maximum_withdrawal_limit">Maximum withdrawal (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="maximum_withdrawal_limit" name="maximum_withdrawal_limit" value="{{ old('maximum_withdrawal_limit', $s->maximum_withdrawal_limit) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="without_kyc_withdrawal_limit">Limit without KYC (₹)</label>
+                        <input type="number" min="0" step="any" class="form-control" id="without_kyc_withdrawal_limit" name="without_kyc_withdrawal_limit" value="{{ old('without_kyc_withdrawal_limit', $s->without_kyc_withdrawal_limit) }}">
+                    </div>
+                </div>
+            </div>
+
+            {{-- Switches --}}
+            <div class="set-card" id="set-features">
+                <div class="set-card-head">
+                    <h3>Switches</h3>
+                    <p>Green means on for every user. Red means off.</p>
+                </div>
+                @php
+                    $switches = [
+                        ['id' => 'lk_room_code_validation', 'name' => 'lk_room_code_validation', 'label' => 'Ludo King room code check', 'hint' => 'Checks the room code on Ludo King before saving it.', 'value' => (int) old('lk_room_code_validation', $s->lk_room_code_validation ?? 1), 'placeholder' => false],
+                        ['id' => 'ulta_ludo', 'name' => 'ulta_ludo_status', 'label' => 'Ulta Ludo', 'hint' => 'Shows the Ulta Ludo game mode.', 'value' => old('ulta_ludo_status', $s->ulta_ludo_status ?? ''), 'placeholder' => true],
+                        ['id' => 'all_withdrawal', 'name' => 'all_withdrawal_status', 'label' => 'Withdrawals', 'hint' => 'Lets users request withdrawals.', 'value' => old('all_withdrawal_status', $s->all_withdrawal_status ?? ''), 'placeholder' => true],
+                        ['id' => 'all_refer', 'name' => 'all_refer_status', 'label' => 'Referral', 'hint' => 'Gives referral bonus to users.', 'value' => old('all_refer_status', $s->all_refer_status ?? ''), 'placeholder' => true],
+                    ];
+                @endphp
+                <div class="set-switches">
+                    @foreach($switches as $sw)
+                        @php
+                            $isOn = $sw['value'] !== '' && $sw['value'] !== null && (int) $sw['value'] === 1;
+                            $isOff = $sw['value'] !== '' && $sw['value'] !== null && (int) $sw['value'] === 0;
+                        @endphp
+                        <div class="set-switch {{ $isOn ? 'on' : ($isOff ? 'off' : '') }}">
+                            <label for="{{ $sw['id'] }}">{{ $sw['label'] }}</label>
+                            <small>{{ $sw['hint'] }}</small>
+                            <select class="form-control set-status" id="{{ $sw['id'] }}" name="{{ $sw['name'] }}">
+                                @if($sw['placeholder'])
+                                    <option value="" disabled {{ ! $isOn && ! $isOff ? 'selected' : '' }}>Choose...</option>
+                                @endif
+                                <option value="1" {{ $isOn ? 'selected' : '' }}>On</option>
+                                <option value="0" {{ $isOff ? 'selected' : '' }}>Off</option>
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="set-shortcut">
+                    <div>
+                        <strong>KYC</strong>
+                        <span>KYC method, provider keys, and deposit or withdrawal rules are on the KYC Settings page.</span>
+                    </div>
+                    <a href="{{ url('admin/kyc-settings') }}" class="btn btn-outline-success btn-sm">Open KYC settings</a>
+                </div>
+            </div>
+
+            {{-- Support --}}
+            <div class="set-card" id="set-support">
+                <div class="set-card-head">
+                    <h3>Support</h3>
+                    <p>Contacts shown to users in the app.</p>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="whatsapp_support">WhatsApp support</label>
+                        <input type="text" class="form-control" id="whatsapp_support" name="whatsapp_support" value="{{ old('whatsapp_support', $s->whatsapp_support) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="deposit_issue_support_mobile">Deposit issue mobile</label>
+                        <input type="text" class="form-control" id="deposit_issue_support_mobile" name="deposit_issue_support_mobile" value="{{ old('deposit_issue_support_mobile', $s->deposit_issue_support_mobile) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="game_play_issue_support_mobile">Game issue mobile</label>
+                        <input type="text" class="form-control" id="game_play_issue_support_mobile" name="game_play_issue_support_mobile" value="{{ old('game_play_issue_support_mobile', $s->game_play_issue_support_mobile) }}">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="telegram_support">Telegram support</label>
+                        <input type="text" class="form-control" id="telegram_support" name="telegram_support" value="{{ old('telegram_support', $s->telegram_support) }}">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="youtube_help_video">YouTube help video</label>
+                        <input type="text" class="form-control" id="youtube_help_video" name="youtube_help_video" placeholder="https://youtube.com/..." value="{{ old('youtube_help_video', $s->youtube_help_video) }}">
+                    </div>
+                </div>
+            </div>
+
+            {{-- OTP --}}
+            <div class="set-card" id="set-otp">
+                <div class="set-card-head">
+                    <h3>OTP / SMS</h3>
+                    <p>How login OTPs are sent.</p>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="sms_otp_provider">OTP provider</label>
+                        <select name="sms_otp_provider" id="sms_otp_provider" class="form-control">
+                            <option value="fast2sms" {{ ($s->sms_otp_provider ?? 'fast2sms') == 'fast2sms' ? 'selected' : '' }}>Fast2SMS</option>
+                            <option value="vb_http" {{ ($s->sms_otp_provider ?? '') == 'vb_http' ? 'selected' : '' }}>VB HTTP (custom URL)</option>
+                        </select>
+                        <small class="text-muted">Fast2SMS uses the key in the server <code>.env</code>.</small>
+                    </div>
+                    <div class="col-md-8 form-group" id="vb-template-group">
+                        <label for="sms_vb_api_url_template">VB HTTP URL template</label>
+                        <input type="text" class="form-control" name="sms_vb_api_url_template" id="sms_vb_api_url_template"
+                            placeholder="https://.../vb/apikey.php?apikey=...&number=8104057472&message=Your%20OTP%20IS%20{var}"
+                            value="{{ $s->sms_vb_api_url_template ?? '' }}">
+                        <small class="text-muted">The value after <code>number=</code> becomes the user's mobile, and <code>{var}</code> becomes the OTP. Everything else is sent exactly as saved.</small>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Content --}}
+            <div class="set-card" id="set-content">
+                <div class="set-card-head">
+                    <h3>App content</h3>
+                    <p>Text pages and the notice shown in the app.</p>
+                </div>
+                <details class="set-fold" open>
+                    <summary>Important notification</summary>
+                    <textarea class="form-control ckeditor" name="important_notification">{{ old('important_notification', $s->important_notification) }}</textarea>
+                </details>
+                <details class="set-fold">
+                    <summary>Rules</summary>
+                    <textarea class="form-control ckeditor" name="rules">{{ old('rules', $s->rules) }}</textarea>
+                </details>
+                <details class="set-fold">
+                    <summary>Privacy policy</summary>
+                    <textarea class="form-control ckeditor" name="privacy_policy">{{ old('privacy_policy', $s->privacy_policy) }}</textarea>
+                </details>
+            </div>
+
+            {{-- Address & more --}}
+            <div class="set-card" id="set-more">
+                <div class="set-card-head">
+                    <h3>Address &amp; more</h3>
+                    <p>Rarely changed. Open a section to edit it.</p>
+                </div>
+                <details class="set-fold">
+                    <summary>Address</summary>
+                    <div class="row">
+                        <div class="form-group col-md-6">
+                            <label for="streetAddress">Street address</label>
+                            <input type="text" class="form-control" id="streetAddress" name="address[streetAddress]" value="{{ old('address.streetAddress', $s->address->streetAddress ?? '') }}">
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="addressLocality">Locality</label>
+                            <input type="text" class="form-control" id="addressLocality" name="address[addressLocality]" value="{{ old('address.addressLocality', $s->address->addressLocality ?? '') }}">
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="addressRegion">Region / state</label>
+                            <input type="text" class="form-control" id="addressRegion" name="address[addressRegion]" value="{{ old('address.addressRegion', $s->address->addressRegion ?? '') }}">
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="postalCode">Postal code</label>
+                            <input type="text" class="form-control" id="postalCode" name="address[postalCode]" value="{{ old('address.postalCode', $s->address->postalCode ?? '') }}">
+                        </div>
+                    </div>
+                </details>
+                <details class="set-fold">
+                    <summary>Social links</summary>
+                    <div class="row">
+                        @foreach(['facebook' => 'Facebook', 'twitter' => 'Twitter', 'youtube' => 'YouTube', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn'] as $key => $label)
+                            <div class="form-group col-md-6">
+                                <label for="{{ $key }}">{{ $label }}</label>
+                                <input type="url" class="form-control" id="{{ $key }}" name="socialLinks[{{ $key }}]" placeholder="https://" value="{{ old('socialLinks.'.$key, $s->socialLinks->{$key} ?? '') }}">
+                            </div>
+                        @endforeach
+                    </div>
+                </details>
+                <details class="set-fold">
+                    <summary>Website text</summary>
+                    <div class="form-group">
+                        <label for="header_line">Header line</label>
+                        <input type="text" class="form-control" id="header_line" name="header_line" value="{{ old('header_line', $s->header_line) }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="top_header_text">Top header text</label>
+                        <textarea class="form-control" id="top_header_text" name="top_header_text" rows="3">{{ old('top_header_text', $s->top_header_text) }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="footer_text">Footer text</label>
+                        <textarea class="form-control" id="footer_text" name="footer_text" rows="3">{{ old('footer_text', $s->footer_text) }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="disclaimer">Disclaimer</label>
+                        <textarea class="form-control" id="disclaimer" name="disclaimer" rows="6">{{ old('disclaimer', $s->disclaimer) }}</textarea>
+                    </div>
+                </details>
+                <details class="set-fold">
+                    <summary>Custom CSS / JS (advanced)</summary>
+                    <div class="form-group">
+                        <label for="custom_css">Custom CSS</label>
+                        <textarea class="form-control set-code" id="custom_css" name="custom_css" rows="8">{{ old('custom_css', $s->custom_css) }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="custom_js">Custom JS</label>
+                        <textarea class="form-control set-code" id="custom_js" name="custom_js" rows="8">{{ old('custom_js', $s->custom_js) }}</textarea>
+                    </div>
+                </details>
+            </div>
+
+            <div class="set-savebar">
+                <div>
+                    <strong>Save settings</strong>
+                    <span>Payment methods are saved on their own page.</span>
+                </div>
+                <button type="submit" class="btn btn-success btn-lg px-4">Save settings</button>
+            </div>
+        </form>
+    </div>
+</section>
 @endsection
 
-@section('content_js')
+@section('style')
+<style>
+    .set-page { padding-bottom: 96px; }
+    .set-hero {
+        margin-top: 18px; margin-bottom: 14px; padding: 22px 24px; border-radius: 18px;
+        background: linear-gradient(135deg, #1b2a4a 0%, #2f4d8a 55%, #3f6fc2 100%);
+        color: #fff; display: flex; justify-content: space-between; gap: 16px; align-items: center;
+    }
+    .set-kicker { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; opacity: .8; }
+    .set-hero h2 { margin: 4px 0 6px; font-weight: 700; }
+    .set-hero p { margin: 0; max-width: 620px; opacity: .92; }
+    .set-hero-links { display: flex; flex-direction: column; gap: 8px; }
+    .set-hero-links a {
+        background: rgba(255,255,255,.16); color: #fff; border-radius: 10px; padding: 8px 14px;
+        font-weight: 600; text-align: center; white-space: nowrap;
+    }
+    .set-hero-links a:hover { background: rgba(255,255,255,.26); color: #fff; text-decoration: none; }
+    .set-alert { border-radius: 12px; }
+    .set-nav {
+        position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; overflow-x: auto;
+        padding: 10px 2px; margin-bottom: 6px; background: #f4f6f9;
+    }
+    .set-nav a {
+        flex: 0 0 auto; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid #e3e8f0;
+        color: #2f4d8a; font-size: 13px; font-weight: 600;
+    }
+    .set-nav a:hover, .set-nav a.active { background: #2f4d8a; color: #fff; text-decoration: none; }
+    .set-card {
+        background: #fff; border: 1px solid #e3e8f0; border-radius: 16px; padding: 18px 20px 6px;
+        margin-bottom: 14px; box-shadow: 0 8px 20px rgba(27, 42, 74, .04); scroll-margin-top: 64px;
+    }
+    .set-card-accent { border-color: #1f7a4d; background: #f6fbf8; }
+    .set-card-head { margin-bottom: 12px; }
+    .set-card-head h3 { margin: 0; font-size: 18px; font-weight: 700; }
+    .set-card-head p { margin: 2px 0 0; color: #66728a; font-size: 13px; }
+    .set-card label { font-size: 13px; font-weight: 600; color: #2b3445; }
+    .set-sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8a94a8; margin: 4px 0 8px; }
+    .set-file { display: flex; gap: 10px; align-items: center; }
+    .set-file img { width: 44px; height: 44px; object-fit: contain; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; }
+    .set-link { display: inline-block; margin-top: 6px; font-size: 13px; }
+    .set-colors { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+    .set-colors label { display: flex; align-items: center; gap: 8px; font-weight: 500; background: #f7f9fc; border-radius: 10px; padding: 6px 10px; margin: 0; }
+    .set-colors input[type=color] { width: 34px; height: 26px; border: 0; padding: 0; background: none; }
+    .set-pay { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border: 1px solid #d7eadf; border-radius: 12px; padding: 12px 14px; }
+    .set-pay-info { display: flex; flex-wrap: wrap; gap: 24px; }
+    .set-pay-info span { display: block; font-size: 12px; color: #66728a; }
+    .set-pay-info strong { font-size: 16px; color: #146c43; }
+    .set-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .set-chips em { font-style: normal; font-size: 12px; font-weight: 600; background: #e7f6ee; color: #146c43; border-radius: 999px; padding: 2px 10px; }
+    .set-switches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .set-switch { border: 1px solid #e3e8f0; border-radius: 12px; padding: 12px; background: #fafbfd; }
+    .set-switch label { display: block; margin-bottom: 2px; }
+    .set-switch small { display: block; color: #66728a; min-height: 32px; margin-bottom: 8px; }
+    .set-switch.on { border-color: #1f7a4d; background: #f3faf6; }
+    .set-switch.on .set-status { border-color: #1f7a4d; color: #146c43; font-weight: 700; }
+    .set-switch.off { border-color: #e0a3a3; background: #fdf6f6; }
+    .set-switch.off .set-status { border-color: #c0392b; color: #a93226; font-weight: 700; }
+    .set-shortcut { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px dashed #cdd5e3; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .set-shortcut span { display: block; color: #66728a; font-size: 13px; }
+    .set-fold { border: 1px solid #e3e8f0; border-radius: 12px; padding: 0 14px; margin-bottom: 12px; background: #fff; }
+    .set-fold > summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: #2b3445; }
+    .set-fold[open] { padding-bottom: 12px; }
+    .set-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .set-savebar {
+        position: sticky; bottom: 0; z-index: 20; margin-top: 8px; background: #fff; border: 1px solid #e3e8f0;
+        border-radius: 16px; padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center;
+        box-shadow: 0 -6px 20px rgba(27, 42, 74, .08);
+    }
+    .set-savebar span { display: block; color: #66728a; font-size: 13px; }
+    .set-savebar.dirty { border-color: #1f7a4d; }
+    .set-savebar.dirty strong:after { content: " — unsaved changes"; color: #b26a00; font-weight: 600; }
+    @media (max-width: 1100px) { .set-switches { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 768px) {
+        .set-hero, .set-pay, .set-shortcut, .set-savebar { flex-direction: column; align-items: stretch; }
+        .set-hero-links { flex-direction: row; }
+        .set-switches { grid-template-columns: 1fr; }
+        .set-card { padding: 14px 14px 4px; }
+    }
+</style>
+@endsection
+
+@section('script')
 <script>
-    //Date picker
-    $('#reservationdate').datetimepicker({
-        format: 'L'
-    });
+    (function () {
+        document.querySelectorAll('.set-status').forEach(function (select) {
+            select.addEventListener('change', function () {
+                var box = select.closest('.set-switch');
+                box.classList.toggle('on', select.value === '1');
+                box.classList.toggle('off', select.value === '0');
+            });
+        });
+
+        var provider = document.getElementById('sms_otp_provider');
+        var vbGroup = document.getElementById('vb-template-group');
+        function syncProvider() {
+            if (provider && vbGroup) vbGroup.style.opacity = provider.value === 'vb_http' ? '1' : '.55';
+        }
+        if (provider) provider.addEventListener('change', syncProvider);
+        syncProvider();
+
+        var form = document.getElementById('site-settings-form');
+        var bar = document.querySelector('.set-savebar');
+        var saving = false;
+        function markDirty() { if (bar) bar.classList.add('dirty'); }
+        if (form) {
+            form.addEventListener('input', markDirty);
+            form.addEventListener('change', markDirty);
+            form.addEventListener('submit', function () { saving = true; });
+        }
+        window.addEventListener('beforeunload', function (e) {
+            if (!saving && bar && bar.classList.contains('dirty')) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        var links = Array.prototype.slice.call(document.querySelectorAll('.set-nav a'));
+        if ('IntersectionObserver' in window) {
+            var observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    links.forEach(function (a) {
+                        a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+                    });
+                });
+            }, { rootMargin: '-30% 0px -60% 0px' });
+            document.querySelectorAll('.set-card[id]').forEach(function (card) { observer.observe(card); });
+        }
+    })();
 </script>
 @endsection

@@ -160,33 +160,6 @@ class PaymentGatewayCatalog
     }
 
     /**
-     * Keep the enabled list when the older site-settings form changes only the default.
-     */
-    public function rememberDefault(string $gateway): void
-    {
-        $gateway = strtolower(trim($gateway));
-        if (! in_array($gateway, self::ids(), true)) {
-            return;
-        }
-        if (! Schema::hasColumn('site_settings', 'enabled_payment_gateways')) {
-            return;
-        }
-
-        $setting = site_setting();
-        if (! $setting) {
-            return;
-        }
-
-        $enabled = $this->enabledIds();
-        if (! in_array($gateway, $enabled, true)) {
-            $enabled[] = $gateway;
-        }
-
-        $setting->enabled_payment_gateways = array_values($enabled);
-        $setting->save();
-    }
-
-    /**
      * @return list<string>
      */
     private function decodeList(mixed $raw): array

@@ -54,7 +54,7 @@
             <div class="alert alert-danger">{{ $errors->first() }}</div>
         @endif
 
-        <form method="post" action="{{ url('admin/payment-settings') }}" id="pay-settings-form">
+        <form method="post" action="{{ url('admin/payment-settings') }}" id="pay-settings-form" enctype="multipart/form-data">
             @csrf
 
             <div class="pay-steps">
@@ -113,7 +113,20 @@
                             <label class="pay-label" for="rozarpay_api_secret">Razorpay API secret</label>
                             <input type="password" class="form-control" id="rozarpay_api_secret" name="rozarpay_api_secret" autocomplete="new-password" placeholder="{{ filled($setting->rozarpay_api_secret) ? 'Saved — paste a new secret to replace it' : 'Paste Razorpay secret' }}">
                         @else
-                            <div class="pay-manual-note">No API key needed. Keep the UPI ID and QR in Settings.</div>
+                            <label class="pay-label" for="upi_id">UPI ID shown to users</label>
+                            <input type="text" class="form-control mb-2" id="upi_id" name="upi_id" maxlength="100" placeholder="example@upi" value="{{ old('upi_id', $setting->upi_id) }}">
+                            <label class="pay-label" for="deposit_scanner_image">QR code image</label>
+                            <div class="pay-qr">
+                                @if(filled($setting->deposit_scanner_img))
+                                    <a href="{{ $setting->deposit_scanner_img_url }}" target="_blank" rel="noopener">
+                                        <img src="{{ $setting->deposit_scanner_img_url }}" alt="Current UPI QR">
+                                    </a>
+                                @endif
+                                <div>
+                                    <input type="file" class="form-control" id="deposit_scanner_image" name="deposit_scanner_image" accept="image/*">
+                                    <small>{{ filled($setting->deposit_scanner_img) ? 'Leave empty to keep the current QR.' : 'Upload the QR users scan to pay.' }}</small>
+                                </div>
+                            </div>
                         @endif
 
                         <label class="pay-default">
@@ -210,7 +223,10 @@
     .pay-webhook span { display: block; font-size: 12px; color: #5c6b64; margin-bottom: 4px; }
     .pay-webhook-row { display: flex; gap: 8px; align-items: center; }
     .pay-webhook code { flex: 1; font-size: 12px; word-break: break-all; color: #12352c; }
-    .pay-manual-note { font-size: 13px; color: #5c6b64; background: #f7faf8; border-radius: 10px; padding: 10px; }
+    .pay-qr { display: flex; gap: 10px; align-items: flex-start; }
+    .pay-qr img { width: 64px; height: 64px; object-fit: contain; border: 1px solid #e4ebe6; border-radius: 10px; background: #fff; }
+    .pay-qr > div { flex: 1; min-width: 0; }
+    .pay-qr small { display: block; margin-top: 4px; color: #5c6b64; font-size: 12px; }
     .pay-default { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; cursor: pointer; font-size: 13px; font-weight: 600; }
     .pay-switch { display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
     .pay-switch input { position: absolute; opacity: 0; }

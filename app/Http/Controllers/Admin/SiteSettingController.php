@@ -10,6 +10,21 @@ class SiteSettingController extends Controller
 {
     public $permission_key              =   "site_settings";
 
+    private const PAYMENT_FIELDS = [
+        'payment_gateway',
+        'enabled_payment_gateways',
+        'imbpay_api_token',
+        'cashfree_api_key',
+        'cashfree_api_secret',
+        'rozarpay_api_key',
+        'rozarpay_api_secret',
+        'upigateway_api_key',
+        'upi_id',
+        'deposit_scanner_img',
+        'site_deposit_scanner_img',
+        'old_site_deposit_scanner_img',
+    ];
+
     public function index()
     { 
         $this->authorize('permissions', [$this->permission_key, 'view']);
@@ -20,7 +35,16 @@ class SiteSettingController extends Controller
         $sitesetting->address       =   json_decode($sitesetting->address);
         $sitesetting->socialLinks   =   $sitesetting->socialLinks;
 
-        return view("admin.sitesettings.edit",compact('sitesetting'));
+        $catalog = app(\App\Services\PaymentGatewayCatalog::class);
+        $payments = [
+            'default' => \App\Services\PaymentGatewayCatalog::label($catalog->defaultId()),
+            'enabled' => array_map(
+                fn (string $id) => \App\Services\PaymentGatewayCatalog::label($id),
+                $catalog->enabledIds()
+            ),
+        ];
+
+        return view("admin.sitesettings.edit",compact('sitesetting', 'payments'));
     }
 
     public function update(Request $request, $id)
@@ -32,14 +56,16 @@ class SiteSettingController extends Controller
             $request['logo']                        =  uploadFile('site_logo', 'site');
             $request['apk_file']                    =  uploadFile('site_apk_file', 'site/apk');
             $request['fav_icon']                    =  uploadFile('site_fav_icon', 'site');
-            $request['deposit_scanner_img']         =  uploadFile('site_deposit_scanner_img', 'site/deposit-scanner');
     
             
         $request->validate([
             'site_name'=>'required'
         ]);
 
-        $update_array = $request->all();
+        // Deposit methods, their keys, the manual UPI ID and the QR image are
+        // saved only on the Payment Methods page. Ignoring them here stops an
+        // old open Settings tab from changing the default gateway or wiping keys.
+        $update_array = $request->except(self::PAYMENT_FIELDS);
 
         // Unchecked boxes are absent from the form post. Only apply them when
         // the KYC section was actually submitted, so an older cached form
@@ -90,25 +116,8 @@ class SiteSettingController extends Controller
             }
         }
 
-        unset($update_array['imbpay_api_token'], $update_array['enabled_payment_gateways']);
-        $newImbToken = trim((string) $request->input('imbpay_api_token', ''));
-        if ($newImbToken !== '') {
-            if (! \App\Services\ImbPayService::tokenLooksValid($newImbToken)) {
-                return back()->withInput()->withErrors(['imbpay_api_token' => 'IMB Pay token can use letters, numbers, dot, dash, or underscore.']);
-            }
-            if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'imbpay_api_token')) {
-                $update_array['imbpay_api_token'] = $newImbToken;
-            }
-        }
-
         $sitesetting->update($update_array);
         Cache::forget('site_setting');
-
-        $savedGateway = strtolower(trim((string) ($update_array['payment_gateway'] ?? '')));
-        if ($savedGateway !== '') {
-            app(\App\Services\PaymentGatewayCatalog::class)->rememberDefault($savedGateway);
-            Cache::forget('site_setting');
-        }
 
         return redirect()->route('admin::sitesettings.index')->with('back_msg', "Site Setting updated successfully.");
     }

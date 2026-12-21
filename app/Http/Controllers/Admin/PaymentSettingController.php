@@ -69,6 +69,14 @@ class PaymentSettingController extends Controller
             return back()->withInput()->withErrors(['default_gateway' => 'The default method must be one of the enabled methods. Older app versions use the default.']);
         }
 
+        $request->validate([
+            'upi_id' => ['nullable', 'string', 'max:100'],
+            'deposit_scanner_image' => ['nullable', 'image', 'max:4096'],
+        ], [
+            'deposit_scanner_image.image' => 'The Manual UPI QR must be an image.',
+            'deposit_scanner_image.max' => 'The Manual UPI QR image must be under 4 MB.',
+        ]);
+
         $postedToken = trim((string) $request->input('imbpay_api_token', ''));
         if ($postedToken !== '' && ! ImbPayService::tokenLooksValid($postedToken)) {
             return back()->withInput()->withErrors(['imbpay_api_token' => 'IMB Pay token can use letters, numbers, dot, dash, or underscore.']);
@@ -101,6 +109,12 @@ class PaymentSettingController extends Controller
             if (Schema::hasColumn('site_settings', $column)) {
                 $update[$column] = $value;
             }
+        }
+        if ($request->has('upi_id')) {
+            $update['upi_id'] = trim((string) $request->input('upi_id', ''));
+        }
+        if ($request->hasFile('deposit_scanner_image')) {
+            $update['deposit_scanner_img'] = uploadFile('deposit_scanner_image', 'site/deposit-scanner');
         }
 
         $setting->update($update);
