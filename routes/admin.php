@@ -90,6 +90,7 @@ Route::group(['as' => 'admin::', 'middleware' => 'auth:admin'], function () {
 	# End View
 
 	Route::post("update-transaction-status", [AdminController::class, 'update_transaction_status']);
+	Route::post("withdrawal-availability", [App\Http\Controllers\Admin\GameChallenge\TransactionController::class, 'withdrawalAvailability']);
 	Route::get("contact-enquires", [AdminController::class, 'contact_enquires']);
 
 	Route::get("users-sponsor-search", [UserController::class, 'searchSponsors']);

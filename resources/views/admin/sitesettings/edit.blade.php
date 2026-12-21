@@ -254,6 +254,11 @@
                         </div>
                     @endforeach
                 </div>
+                <div class="form-group" id="withdrawal-remark-group">
+                    <label for="withdrawal_closed_remark">Remark shown to users while withdrawals are off</label>
+                    <input type="text" class="form-control" id="withdrawal_closed_remark" name="withdrawal_closed_remark" maxlength="300" placeholder="e.g. Bank maintenance till 6 PM" value="{{ old('withdrawal_closed_remark', $s->withdrawal_closed_remark ?? '') }}">
+                    <small class="text-muted">Required when Withdrawals is Off. You can also pause or resume from Pending Withdrawals.</small>
+                </div>
                 <div class="set-shortcut">
                     <div>
                         <strong>KYC</strong>
@@ -511,6 +516,14 @@
                 box.classList.toggle('off', select.value === '0');
             });
         });
+
+        var withdrawalSelect = document.getElementById('all_withdrawal');
+        var remarkGroup = document.getElementById('withdrawal-remark-group');
+        function syncWithdrawalRemark() {
+            if (withdrawalSelect && remarkGroup) remarkGroup.style.display = withdrawalSelect.value === '0' ? '' : 'none';
+        }
+        if (withdrawalSelect) withdrawalSelect.addEventListener('change', syncWithdrawalRemark);
+        syncWithdrawalRemark();
 
         var provider = document.getElementById('sms_otp_provider');
         var vbGroup = document.getElementById('vb-template-group');

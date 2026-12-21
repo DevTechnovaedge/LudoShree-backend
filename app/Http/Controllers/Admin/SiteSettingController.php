@@ -62,10 +62,25 @@ class SiteSettingController extends Controller
             'site_name'=>'required'
         ]);
 
+        // Turning withdrawals off needs a remark, which users see in the app.
+        $withdrawalRemark = trim((string) $request->input('withdrawal_closed_remark', ''));
+        if ($request->has('all_withdrawal_status') && (string) $request->input('all_withdrawal_status') === '0' && mb_strlen($withdrawalRemark) < 3) {
+            return back()->withInput()->withErrors(['withdrawal_closed_remark' => 'Write a remark before turning withdrawals off. Users will see it in the app.']);
+        }
+
         // Deposit methods, their keys, the manual UPI ID and the QR image are
         // saved only on the Payment Methods page. Ignoring them here stops an
         // old open Settings tab from changing the default gateway or wiping keys.
         $update_array = $request->except(self::PAYMENT_FIELDS);
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'withdrawal_closed_remark')) {
+            unset($update_array['withdrawal_closed_remark']);
+        } elseif ($request->has('all_withdrawal_status')) {
+            $update_array['withdrawal_closed_remark'] = (string) $request->input('all_withdrawal_status') === '0'
+                ? mb_substr($withdrawalRemark, 0, 300)
+                : null;
+        } else {
+            unset($update_array['withdrawal_closed_remark']);
+        }
 
         // Unchecked boxes are absent from the form post. Only apply them when
         // the KYC section was actually submitted, so an older cached form

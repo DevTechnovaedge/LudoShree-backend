@@ -48,6 +48,36 @@ class TransactionController extends Controller
 
     # End Global 
 
+    /**
+     * Pause or resume new withdrawal requests. Pausing needs a remark, which
+     * users see in the app. Pending requests are not changed.
+     */
+    public function withdrawalAvailability(Request $request, \App\Services\WithdrawalAvailability $availability)
+    {
+        $this->authorize('permissions', [$this->permission_key, 'edit']);
+
+        $action = (string) $request->input('action');
+        $back = redirect('admin/transactions?filter=pending-withdrawals');
+
+        if ($action === 'pause') {
+            $remark = trim((string) $request->input('remark', ''));
+            if (mb_strlen($remark) < 3 || mb_strlen($remark) > 300) {
+                return $back->withErrors(['remark' => 'Write a remark of 3 to 300 characters. Users will see it in the app.']);
+            }
+            $availability->pause($remark);
+
+            return $back->with('back_msg', 'New withdrawal requests are paused. Users see your remark in the app.');
+        }
+
+        if ($action === 'resume') {
+            $availability->resume();
+
+            return $back->with('back_msg', 'Withdrawals are open again. Users can send new requests.');
+        }
+
+        return $back->withErrors(['action' => 'Choose pause or resume.']);
+    }
+
     # Index
     public function index()
     {

@@ -39,6 +39,55 @@
 						{!! session()->get('back_msg') !!}
 						@endif
 
+						@if(in_array(request()->filter, ['pending-withdrawals', 'withdrawals']))
+							@php $withdrawalAvailability = app(\App\Services\WithdrawalAvailability::class); @endphp
+							@if($errors->any())
+								<div class="alert alert-danger">{{ $errors->first() }}</div>
+							@endif
+							<div class="wd-intake {{ $withdrawalAvailability->isOpen() ? 'is-open' : 'is-paused' }}">
+								<div class="wd-intake-state">
+									<span class="wd-intake-dot"></span>
+									<div>
+										<strong>{{ $withdrawalAvailability->isOpen() ? 'Withdrawals are open' : 'Withdrawals are paused' }}</strong>
+										<small>
+											@if($withdrawalAvailability->isOpen())
+												Users can send new withdrawal requests.
+											@else
+												Users cannot send new requests. They see: “{{ $withdrawalAvailability->closedMessage() }}”
+											@endif
+										</small>
+									</div>
+								</div>
+								@can('permissions', [$shared_data->permission_key, 'edit'])
+									@if($withdrawalAvailability->isOpen())
+										<form method="post" action="{{ url('admin/withdrawal-availability') }}" class="wd-intake-form" onsubmit="return confirm('Pause new withdrawal requests? Users will see your remark.');">
+											@csrf
+											<input type="hidden" name="action" value="pause">
+											<input type="text" name="remark" class="form-control" maxlength="300" required placeholder="Remark users will see, e.g. Bank maintenance till 6 PM" value="{{ old('remark') }}">
+											<button type="submit" class="btn btn-danger">Pause withdrawals</button>
+										</form>
+									@else
+										<form method="post" action="{{ url('admin/withdrawal-availability') }}" onsubmit="return confirm('Open withdrawals again?');">
+											@csrf
+											<input type="hidden" name="action" value="resume">
+											<button type="submit" class="btn btn-success">Resume withdrawals</button>
+										</form>
+									@endif
+								@endcan
+							</div>
+							<style>
+								.wd-intake { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid #d7eadf; background: #f3faf6; }
+								.wd-intake.is-paused { border-color: #f1c0c0; background: #fdf4f4; }
+								.wd-intake-state { display: flex; gap: 10px; align-items: center; }
+								.wd-intake-state small { display: block; color: #5c6b64; max-width: 560px; }
+								.wd-intake-dot { width: 12px; height: 12px; border-radius: 50%; background: #1f7a4d; flex: 0 0 auto; }
+								.is-paused .wd-intake-dot { background: #c0392b; }
+								.wd-intake-form { display: flex; gap: 8px; flex: 1 1 420px; justify-content: flex-end; }
+								.wd-intake-form input { max-width: 420px; }
+								.wd-intake-form button { white-space: nowrap; }
+							</style>
+						@endif
+
 						<div class="row">
 
 							<div class="col-12">

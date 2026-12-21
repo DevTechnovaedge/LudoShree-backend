@@ -152,6 +152,38 @@ class WithdrawalPayoutTest extends TestCase
         $this->assertNull($details['account_number']);
     }
 
+    public function test_admin_can_pause_withdrawals_with_a_remark_and_resume_them(): void
+    {
+        Schema::table('site_settings', function ($table) {
+            $table->string('withdrawal_closed_remark', 300)->nullable();
+        });
+        Cache::flush();
+
+        $user = $this->user(500);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+
+        app(\App\Services\WithdrawalAvailability::class)->pause('Bank maintenance till 6 PM');
+
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))
+            ->assertOk()
+            ->assertJson([
+                'status' => false,
+                'message' => 'Withdrawals are temporarily closed: Bank maintenance till 6 PM',
+            ]);
+        $this->assertSame(0, DB::table('transactions')->count());
+        $this->assertEquals(500, (float) DB::table('users')->where('id', $user->id)->value('win_wallet_amount'));
+
+        $this->actingAs($user, 'api')->getJson('/api/financial/list', ['Api-Key' => 'withdraw-test-key'])
+            ->assertOk()
+            ->assertJsonPath('withdrawals_open', false)
+            ->assertJsonPath('withdrawal_closed_message', 'Withdrawals are temporarily closed: Bank maintenance till 6 PM');
+
+        app(\App\Services\WithdrawalAvailability::class)->resume();
+
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))->assertJson(['status' => true]);
+        $this->assertNull(DB::table('site_settings')->value('withdrawal_closed_remark'));
+    }
+
     public function test_bank_request_details_are_still_parsed(): void
     {
         $txn = new Transaction();

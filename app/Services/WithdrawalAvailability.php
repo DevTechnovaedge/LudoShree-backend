@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\SiteSetting;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Admin switch for accepting new withdrawal requests, with the reason users see
+ * while requests are paused. Requests already submitted stay pending.
+ */
+class WithdrawalAvailability
+{
+    public const DEFAULT_CLOSED_MESSAGE = 'Withdrawals are temporarily closed. Please try again later.';
+
+    public function isOpen(): bool
+    {
+        return (bool) (site_setting()->all_withdrawal_status ?? false);
+    }
+
+    public function remark(): ?string
+    {
+        $setting = site_setting();
+        if (! $setting || ! Schema::hasColumn('site_settings', 'withdrawal_closed_remark')) {
+            return null;
+        }
+
+        $remark = trim((string) ($setting->withdrawal_closed_remark ?? ''));
+
+        return $remark !== '' ? $remark : null;
+    }
+
+    /**
+     * Message returned when a user tries to withdraw while requests are paused.
+     */
+    public function closedMessage(): string
+    {
+        $remark = $this->remark();
+
+        return $remark !== null
+            ? 'Withdrawals are temporarily closed: '.$remark
+            : self::DEFAULT_CLOSED_MESSAGE;
+    }
+
+    /**
+     * Extra keys for the app. Older builds ignore them.
+     *
+     * @return array{withdrawals_open: bool, withdrawal_closed_message: ?string}
+     */
+    public function appPayload(): array
+    {
+        $open = $this->isOpen();
+
+        return [
+            'withdrawals_open' => $open,
+            'withdrawal_closed_message' => $open ? null : $this->closedMessage(),
+        ];
+    }
+
+    public function pause(string $remark): void
+    {
+        $remark = trim(preg_replace('/\s+/u', ' ', strip_tags($remark)) ?? '');
+
+        $this->write([
+            'all_withdrawal_status' => 0,
+            'withdrawal_closed_remark' => mb_substr($remark, 0, 300),
+        ]);
+    }
+
+    public function resume(): void
+    {
+        $this->write([
+            'all_withdrawal_status' => 1,
+            'withdrawal_closed_remark' => null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function write(array $values): void
+    {
+        if (! Schema::hasColumn('site_settings', 'withdrawal_closed_remark')) {
+            unset($values['withdrawal_closed_remark']);
+        }
+
+        $setting = SiteSetting::firstOrFail();
+        $setting->forceFill($values)->save();
+        Cache::forget('site_setting');
+    }
+}

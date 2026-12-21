@@ -2656,7 +2656,12 @@ class ApiController extends Controller
         if ($transfer_type == 'withdrawal') :
 
             if (!$all_withdrawal_status):
-                $arr                                =   array('status' => false, 'message' => "Withdrawal is inactive.");
+                $availability = app(\App\Services\WithdrawalAvailability::class);
+                $arr = [
+                    'status' => false,
+                    'message' => $availability->closedMessage(),
+                    'withdrawals_open' => false,
+                ];
                 return response()->json($arr);
             endif;
 
@@ -3684,7 +3689,7 @@ class ApiController extends Controller
             'upi' => $upi,
             'bank_details' => $bank_details,
             'user' => new UserResource($this->user())
-        ];
+        ] + app(\App\Services\WithdrawalAvailability::class)->appPayload();
 
         return response()->json($arr);
     }
