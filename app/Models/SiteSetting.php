@@ -70,6 +70,7 @@ class SiteSetting extends Model
         'kyc_show_in_profile',
         'kyc_required_for_deposit',
         'kyc_required_for_withdrawal',
+        'kyc_manual_enabled',
         'apisathi_api_key',
         'rules',
         'privacy_policy',

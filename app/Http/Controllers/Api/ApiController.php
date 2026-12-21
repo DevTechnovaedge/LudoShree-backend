@@ -769,6 +769,10 @@ class ApiController extends Controller
             return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
         }
 
+        if (! $kyc->manualEnabled()) {
+            return response()->json(['status' => false, 'message' => 'Manual KYC is currently turned off.']);
+        }
+
         $validator = Validator::make(request()->all(), [
             'document_id' => [
                 'required',

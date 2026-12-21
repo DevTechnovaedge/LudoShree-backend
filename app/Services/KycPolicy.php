@@ -23,6 +23,11 @@ class KycPolicy
         return $this->enabled() && $this->flag('kyc_show_in_profile', true);
     }
 
+    public function manualEnabled(): bool
+    {
+        return $this->enabled() && $this->flag('kyc_manual_enabled', false);
+    }
+
     public function requiredForDeposit(): bool
     {
         return $this->enabled() && $this->flag('kyc_required_for_deposit', false);
@@ -86,7 +91,7 @@ class KycPolicy
             'verified' => $this->verified($user),
             'status' => (int) ($user->kyc_status ?? 0),
             'under_review' => (int) ($user->kyc_status ?? 0) === 3,
-            'manual_allowed' => $this->enabled(),
+            'manual_allowed' => $this->manualEnabled(),
             'without_kyc_withdrawal_limit' => site_setting()->without_kyc_withdrawal_limit ?? null,
         ];
     }

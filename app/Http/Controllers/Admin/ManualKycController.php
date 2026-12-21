@@ -11,7 +11,14 @@ class ManualKycController extends Controller
 {
     public function index()
     {
-        $this->authorize('permissions', ['kyc_pending_users', 'view']);
+        $admin = auth('admin')->user();
+        abort_unless(
+            $admin && (
+                $this->adminCan($admin, 'kyc_pending_users', 'view')
+                || $this->adminCan($admin, 'all_users', 'view')
+            ),
+            403
+        );
 
         $query = User::query()->where('kyc_status', 3);
         if (Schema::hasColumn('users', 'kyc_submitted_at')) {
@@ -19,8 +26,9 @@ class ManualKycController extends Controller
         }
 
         $records = $query->orderByDesc('id')->paginate(20);
+        $manualEnabled = app(\App\Services\KycPolicy::class)->manualEnabled();
 
-        return view('admin.kyc.manual', compact('records'));
+        return view('admin.kyc.manual', compact('records', 'manualEnabled'));
     }
 
     public function approve(Request $request, int $id)

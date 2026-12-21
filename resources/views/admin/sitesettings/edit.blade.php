@@ -422,6 +422,11 @@
                                                         <input class="form-check-input" type="checkbox" name="kyc_required_for_withdrawal" id="kyc_required_for_withdrawal" value="1" {{ (int) old('kyc_required_for_withdrawal', $sitesetting->kyc_required_for_withdrawal ?? 0) === 1 ? 'checked' : '' }}>
                                                         <label class="form-check-label" for="kyc_required_for_withdrawal">Require KYC before every withdrawal</label>
                                                     </div>
+                                                    <div class="form-check mt-2">
+                                                        <input class="form-check-input" type="checkbox" name="kyc_manual_enabled" id="kyc_manual_enabled" value="1" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? 'checked' : '' }}>
+                                                        <label class="form-check-label" for="kyc_manual_enabled"><strong>Start manual KYC</strong></label>
+                                                    </div>
+                                                    <small class="text-muted d-block mt-1">Turn this on when KYC should be checked by admin from Aadhaar photos. Users stay unverified until admin approves. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
                                                     <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
                                                     <div class="form-group mt-3 mb-0">
                                                         <label for="apisathi_api_key">API Sathi key</label>

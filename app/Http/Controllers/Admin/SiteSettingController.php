@@ -45,7 +45,11 @@ class SiteSettingController extends Controller
         // the KYC section was actually submitted, so an older cached form
         // cannot turn these flags off by accident.
         if ($request->boolean('kyc_settings_present')) {
-            foreach (['kyc_enabled', 'kyc_show_in_profile', 'kyc_required_for_deposit', 'kyc_required_for_withdrawal'] as $flag) {
+            foreach (['kyc_enabled', 'kyc_show_in_profile', 'kyc_required_for_deposit', 'kyc_required_for_withdrawal', 'kyc_manual_enabled'] as $flag) {
+                if ($flag === 'kyc_manual_enabled' && ! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'kyc_manual_enabled')) {
+                    unset($update_array[$flag]);
+                    continue;
+                }
                 $update_array[$flag] = $request->boolean($flag) ? 1 : 0;
             }
         }
