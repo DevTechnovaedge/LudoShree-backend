@@ -402,49 +402,12 @@
 
                                             <!-- KYC controls -->
                                             <div class="col-md-12">
-                                                <input type="hidden" name="kyc_settings_present" value="1">
                                                 <div class="form-group border rounded p-3 mb-3">
-                                                    <label class="d-block mb-2"><strong>KYC controls</strong></label>
-                                                    <small class="text-muted d-block mb-2">Defaults keep the current app behaviour. Turning KYC off removes the profile option and the deposit/withdrawal KYC checks. A user who is already verified is not asked again.</small>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_enabled" id="kyc_enabled" value="1" {{ (int) old('kyc_enabled', $sitesetting->kyc_enabled ?? 1) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_enabled">KYC enabled</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_show_in_profile" id="kyc_show_in_profile" value="1" {{ (int) old('kyc_show_in_profile', $sitesetting->kyc_show_in_profile ?? 1) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_show_in_profile">Show KYC option in Profile</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_required_for_deposit" id="kyc_required_for_deposit" value="1" {{ (int) old('kyc_required_for_deposit', $sitesetting->kyc_required_for_deposit ?? 0) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_required_for_deposit">Require KYC before deposit</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="kyc_required_for_withdrawal" id="kyc_required_for_withdrawal" value="1" {{ (int) old('kyc_required_for_withdrawal', $sitesetting->kyc_required_for_withdrawal ?? 0) === 1 ? 'checked' : '' }}>
-                                                        <label class="form-check-label" for="kyc_required_for_withdrawal">Require KYC before every withdrawal</label>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <strong>KYC method</strong>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="radio" name="kyc_manual_enabled" id="kyc_method_otp" value="0" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? '' : 'checked' }}>
-                                                            <label class="form-check-label" for="kyc_method_otp">DigiLocker KYC</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="radio" name="kyc_manual_enabled" id="kyc_method_manual" value="1" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? 'checked' : '' }}>
-                                                            <label class="form-check-label" for="kyc_method_manual">Manual KYC</label>
-                                                        </div>
-                                                    </div>
-                                                    <small class="text-muted d-block mt-1">Only one method is shown in the app. DigiLocker KYC uses the API Sathi key. The user enters Aadhaar and OTP on the DigiLocker screen. API Sathi Aadhaar OTP is not live yet. Manual KYC asks for Aadhaar photos and stays unverified until admin approves. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
-                                                    <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
-                                                    <div class="form-group mt-3 mb-0">
-                                                        <label for="apisathi_api_key">API Sathi key</label>
-                                                        <input type="password" class="form-control" id="apisathi_api_key" name="apisathi_api_key" autocomplete="new-password" placeholder="{{ \App\Services\ApiSathiKey::masked() !== '' ? 'Saved: '.\App\Services\ApiSathiKey::masked().'  — paste a new key to replace it' : 'Paste live_ or test_ key' }}">
-                                                        @error('apisathi_api_key') <div class="text-danger">{{ $message }}</div> @enderror
-                                                        <small class="text-muted">Leave blank to keep the saved key. The full key is not shown again.</small>
-                                                    </div>
+                                                    <label class="d-block mb-2"><strong>KYC</strong></label>
+                                                    <p class="mb-2">KYC method, provider keys, and deposit or withdrawal rules are managed on the KYC Settings page.</p>
+                                                    <a href="{{ url('admin/kyc-settings') }}" class="btn btn-success btn-sm">Open KYC Settings</a>
                                                 </div>
                                             </div>
-                                            <!-- End KYC controls -->
-
                                             <!-- Ludo King room code validation -->
                                             <div class="col-md-3">
                                                 <div class="form-group">

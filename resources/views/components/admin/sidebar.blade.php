@@ -486,6 +486,12 @@
                 @endif
                 
                 @can('site_settings')
+                <li class="nav-item">
+                    <a href="{{ url('admin/kyc-settings') }}" class="nav-link {{ request()->is('admin/kyc-settings') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-id-card"></i>
+                        <p>KYC Settings</p>
+                    </a>
+                </li>
                 <li class="nav-item mb-5">
                     <a href="{{url('admin/sitesettings')}}" class="nav-link {{ request()->is('admin/sitesettings') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-cog"></i>

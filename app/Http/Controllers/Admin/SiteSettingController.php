@@ -45,15 +45,26 @@ class SiteSettingController extends Controller
         // the KYC section was actually submitted, so an older cached form
         // cannot turn these flags off by accident.
         if ($request->boolean('kyc_settings_present')) {
-            foreach (['kyc_enabled', 'kyc_show_in_profile', 'kyc_required_for_deposit', 'kyc_required_for_withdrawal', 'kyc_manual_enabled'] as $flag) {
-                if ($flag === 'kyc_manual_enabled' && ! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'kyc_manual_enabled')) {
-                    unset($update_array[$flag]);
-                    continue;
-                }
+            foreach (['kyc_enabled', 'kyc_show_in_profile', 'kyc_required_for_deposit', 'kyc_required_for_withdrawal'] as $flag) {
                 $update_array[$flag] = $request->boolean($flag) ? 1 : 0;
             }
+
+            $method = strtolower(trim((string) $request->input('kyc_method', '')));
+            if (! in_array($method, ['quickekyc', 'apisathi', 'manual'], true)) {
+                return back()->withInput()->withErrors(['kyc_method' => 'Choose QuickeKYC, API Sathi, or Manual KYC.']);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'kyc_method')) {
+                $update_array['kyc_method'] = $method;
+            } else {
+                unset($update_array['kyc_method']);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'kyc_manual_enabled')) {
+                $update_array['kyc_manual_enabled'] = $method === 'manual' ? 1 : 0;
+            } else {
+                unset($update_array['kyc_manual_enabled']);
+            }
         }
-        unset($update_array['kyc_settings_present']);
+        unset($update_array['kyc_settings_present'], $update_array['kyc_method_choice']);
 
         // A blank password field means "keep the saved key". Never write the
         // key into the page, logs, or the app response.
@@ -65,6 +76,17 @@ class SiteSettingController extends Controller
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'apisathi_api_key')) {
                 $update_array['apisathi_api_key'] = $newApiSathiKey;
+            }
+        }
+
+        $newQuickEkycKey = trim((string) $request->input('quickekyc_api_key', ''));
+        unset($update_array['quickekyc_api_key']);
+        if ($newQuickEkycKey !== '') {
+            if (! \App\Services\QuickEkycKey::looksValid($newQuickEkycKey)) {
+                return back()->withInput()->withErrors(['quickekyc_api_key' => 'QuickeKYC key can use letters, numbers, dot, dash, or underscore.']);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'quickekyc_api_key')) {
+                $update_array['quickekyc_api_key'] = $newQuickEkycKey;
             }
         }
 
