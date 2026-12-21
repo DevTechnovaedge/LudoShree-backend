@@ -80,6 +80,23 @@ class KycSettingController extends Controller
             }
         }
 
+        if ($request->boolean('kyc_enabled') && $method === KycPolicy::METHOD_QUICKEKYC) {
+            $effectiveQuickKey = $quickKey !== '' ? $quickKey : QuickEkycKey::current();
+            if ($effectiveQuickKey === '' || ! QuickEkycKey::looksValid($effectiveQuickKey)) {
+                return back()->withInput()->withErrors(['quickekyc_api_key' => 'Save a QuickeKYC key before turning QuickeKYC on.']);
+            }
+        }
+
+        if ($request->boolean('kyc_enabled') && $method === KycPolicy::METHOD_APISATHI) {
+            $effectiveApiKey = $apiSathiKey !== '' ? $apiSathiKey : ApiSathiKey::current();
+            if ($effectiveApiKey === '' || ! ApiSathiKey::looksValid($effectiveApiKey)) {
+                return back()->withInput()->withErrors(['apisathi_api_key' => 'Save a live API Sathi key before turning API Sathi on.']);
+            }
+            if (app()->environment('production') && str_starts_with($effectiveApiKey, 'test_')) {
+                return back()->withInput()->withErrors(['apisathi_api_key' => 'A test API Sathi key cannot approve live KYC. Save a live key.']);
+            }
+        }
+
         $sitesetting->update($update);
         Cache::forget('site_setting');
 

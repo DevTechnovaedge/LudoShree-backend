@@ -27,7 +27,7 @@ class ApiSathiDigilockerService
     {
         $key = ApiSathiKey::current();
         if ($key === '' || ! ApiSathiKey::looksValid($key)) {
-            return 'Save a live API Sathi key in Site Settings before DigiLocker KYC.';
+            return 'Save a live API Sathi key in KYC Settings before DigiLocker KYC.';
         }
 
         if (app()->environment('production') && str_starts_with($key, 'test_')) {

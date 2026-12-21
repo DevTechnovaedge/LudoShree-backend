@@ -60,6 +60,24 @@ class QuickEkycAadhaarServiceTest extends TestCase
         ];
 
         $this->assertTrue($this->kyc->otpVerified($wrapped));
+        $this->assertTrue($this->kyc->identityMatchesAadhaar($wrapped, '123456784821'));
+        $this->assertFalse($this->kyc->identityMatchesAadhaar($wrapped, '123456789999'));
+    }
+
+    public function test_success_without_aadhaar_number_does_not_approve(): void
+    {
+        $wrapped = (object) [
+            'status' => true,
+            'data' => (object) [
+                'status' => 'success',
+                'data' => (object) [
+                    'full_name' => 'ROHIT SHARMA',
+                    'gender' => 'M',
+                ],
+            ],
+        ];
+
+        $this->assertFalse($this->kyc->otpVerified($wrapped));
     }
 
     public function test_generate_otp_requires_provider_success_and_request_id(): void
