@@ -79,6 +79,7 @@ class User extends Authenticatable
         'kyc_status',
         'status',
         'aadhaar_card_details',
+        'aadhar_kyc_request_id',
         'is_cashier',
         'registration_bonus_pending',
         'is_king_player',

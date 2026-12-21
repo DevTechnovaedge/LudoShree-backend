@@ -28,6 +28,8 @@ use App\Services\GameChallengeWaitingDismissService;
 use App\Services\King\KingChallengeGateway;
 use App\Services\LkGameApiService;
 use App\Services\RegistrationWelcomeBonusService;
+use App\Services\KycPolicy;
+use App\Services\QuickEkycAadhaarService;
 use App\Services\WalletService;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\GameChallengeResource;
@@ -331,7 +333,8 @@ class ApiController extends Controller
             'support'                   => $support_data,
             'app_version'               => site_setting()->app_details?->app_version ?? null,
             'is_force_update'           => (bool) (site_setting()->app_details?->is_force_update ?? 0),
-            'is_profile_updated'        =>  auth('api')->user()->is_profile_updated
+            'is_profile_updated'        =>  auth('api')->user()->is_profile_updated,
+            'kyc'                       =>  app(KycPolicy::class)->appPayload($user),
         ];
         return response()->json($arr);
     }
@@ -593,6 +596,7 @@ class ApiController extends Controller
                 'status'  => true,
                 'message' => 'successfully fetched data',
                 'user'    => new UserResource($fresh ?? $user),
+                'kyc'     => app(KycPolicy::class)->appPayload($fresh ?? $user),
             ];
         endif;
 
@@ -652,34 +656,46 @@ class ApiController extends Controller
     # Update KYC
     public function update_kyc()
     {
-        $arr                                =   array();
+        $user = $this->user();
+        $kyc = app(KycPolicy::class);
+
+        if (! $user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($kyc->verified($user)) {
+            return response()->json([
+                'status' => true,
+                'message' => 'KYC already verified',
+                'kyc_already_verified' => true,
+                'user' => new UserResource($user),
+                'kyc' => $kyc->appPayload($user),
+            ]);
+        }
+
+        if (! $kyc->enabled()) {
+            return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
+        }
 
         $document_type_id                   =   request()->document_type_id;
         $document_id                        =   request()->document_id;
-
 
         # Validation
         $validator                              =   Validator::make(request()->all(), [
             'document_type_id'      => 'required|exists:document_types,id',
             'document_id'           => [
                 'required',
-                // 'unique:users,document_id',
                 function ($attribute, $value, $fail) {
-                    // Apply custom validation logic if document_type_id is 1 (Aadhar)
                     if (request('document_type_id') == 1) {
-                        // Example: Check if the document_id is a valid Aadhar number (12 digits)
                         if (!preg_match('/^\d{12}$/', $value)) {
                             $fail('Invalid Aadhar number.');
                         }
                     }
                 },
-                // Add the unique rule but only for users where kyc_status is 1
                 Rule::unique('users', 'document_id')->where(function ($query) {
                     $query->where('kyc_status', 1);
-                }),
+                })->ignore($user->id),
             ],
-            // 'kyc_document_front'    => 'required',
-            // 'kyc_document_back'     => 'required'
         ]);
 
         if ($validator->fails()) :
@@ -688,30 +704,20 @@ class ApiController extends Controller
         endif;
         # End Validation
 
-        # Send Otp  : Aadhar Card
-        if ($document_type_id == 1):
+        if ((int) $document_type_id !== 1) {
+            return response()->json(['status' => false, 'message' => 'Only Aadhaar KYC is supported.']);
+        }
 
-            $aadhar_kyc_result = crul((object) [
-                'method'    => 'POST',
-                'url'       => 'https://api.quickekyc.com/api/v1/aadhaar-v2/generate-otp',
-                'post_data' =>  json_encode([
-                    'key'           => env('QUICKY_EKYC_API'),
-                    'id_number'     => $document_id
-                ])
+        $aadhaar = app(QuickEkycAadhaarService::class);
+        $aadhar_kyc_result = $aadhaar->generateOtp((string) $document_id);
+        $requestId = $aadhaar->otpRequestId($aadhar_kyc_result);
+
+        if ($requestId === null) {
+            return response()->json([
+                'status' => false,
+                'message' => $aadhaar->failureMessage($aadhar_kyc_result, 'Could not send Aadhaar OTP. Please try again.'),
             ]);
-
-            $user                               =   $this->user();
-            $user->aadhaar_card_details         =   json_encode($aadhar_kyc_result ?? []);
-            $user->save();
-
-            if (!$aadhar_kyc_result->status):
-                $arr                                =   array('status' => false, 'message' => $aadhar_kyc_result->data->message ?? $aadhar_kyc_result->message ?? 'Some error occured.');
-                return response()->json($arr);
-            endif;
-        endif;
-        # End Send Otp  : Aadhar Card
-
-        $user                               =   $this->user();
+        }
 
         # Profile
         $kyc_document_front      =   uploadFile('kyc_document_front', "kyc_document_front/$user->uid/");
@@ -722,17 +728,46 @@ class ApiController extends Controller
         $user->document_id           = $document_id;
         $user->kyc_document_front    = $kyc_document_front;
         $user->kyc_document_back     = $kyc_document_back;
+        $user->aadhaar_card_details  = json_encode($aadhar_kyc_result);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
+            $user->aadhar_kyc_request_id = $requestId;
+        }
         $user->save();
 
+        $requestIdForApp = ctype_digit($requestId) ? (int) $requestId : $requestId;
 
-        $arr                                =   array('status' => true, 'message' => 'OTP sent on registered number', 'aadhar_card_kyc_request_id' => $aadhar_kyc_result->data->request_id ?? null, 'user' => new UserResource($user));
-
-        return response()->json($arr);
+        return response()->json([
+            'status' => true,
+            'message' => 'OTP sent on registered number',
+            'aadhar_card_kyc_request_id' => $requestIdForApp,
+            'user' => new UserResource($user),
+            'kyc' => $kyc->appPayload($user),
+        ]);
     }
     # End Update KYC
 
     public function verify_aadhar_card_otp()
     {
+        $user = $this->user();
+        $kyc = app(KycPolicy::class);
+
+        if (! $user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($kyc->verified($user)) {
+            return response()->json([
+                'status' => true,
+                'message' => 'KYC already verified',
+                'kyc_already_verified' => true,
+                'user' => new UserResource($user),
+                'kyc' => $kyc->appPayload($user),
+            ]);
+        }
+
+        if (! $kyc->enabled()) {
+            return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
+        }
 
         $request_id             = request()->aadhar_card_kyc_request_id;
         $otp                    = request()->otp;
@@ -740,7 +775,7 @@ class ApiController extends Controller
         # Validation
         $validator                              =   Validator::make(request()->all(), [
             'aadhar_card_kyc_request_id'      => 'required',
-            'otp'           =>  'required'
+            'otp'           =>  'required|digits:6'
         ]);
 
         if ($validator->fails()) :
@@ -749,36 +784,34 @@ class ApiController extends Controller
         endif;
         # End Validation
 
-        $result = crul((object) [
-            'method'    => 'POST',
-            'url'       => 'https://api.quickekyc.com/api/v1/aadhaar-v2/submit-otp',
-            'post_data' => json_encode([
-                'key'            => env('QUICKY_EKYC_API'),
-                'request_id'     => $request_id,
-                'otp'            => $otp
-            ])
-        ]);
+        $storedRequestId = $user->aadhar_kyc_request_id ?? null;
+        if ($storedRequestId !== null && $storedRequestId !== '' && (string) $storedRequestId !== (string) $request_id) {
+            return response()->json(['status' => false, 'message' => 'Please request a new Aadhaar OTP.']);
+        }
 
-        $user                           =   $this->user();
-        $user->aadhaar_card_details     =   json_encode($result);
+        $aadhaar = app(QuickEkycAadhaarService::class);
+        $result = $aadhaar->submitOtp((string) $request_id, (string) $otp);
 
-        $message            =   "Some error occured";
+        if (! $aadhaar->otpVerified($result)) {
+            return response()->json([
+                'status' => false,
+                'message' => $aadhaar->failureMessage($result, 'Aadhaar OTP verification failed. KYC was not approved.'),
+            ]);
+        }
 
-        if (!$result->status):
-            $arr                                =   array('status' => false, 'message' => $result->data->message);
-            return response()->json($arr);
-        endif;
-
-        if ($result->status):
-            $user->kyc_status               =   1;
-            $message                        =   'Congratulations, kyc verified!';
-        endif;
-
+        $user->aadhaar_card_details = json_encode($result);
+        $user->kyc_status = 1;
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
+            $user->aadhar_kyc_request_id = null;
+        }
         $user->save();
 
-        $arr                                =   array('status' => true, 'message' => $message, 'user' => new UserResource($this->user()));
-
-        return response()->json($arr);
+        return response()->json([
+            'status' => true,
+            'message' => 'Congratulations, kyc verified!',
+            'user' => new UserResource($user->fresh() ?? $user),
+            'kyc' => $kyc->appPayload($user),
+        ]);
     }
 
     # Challenge
@@ -2392,9 +2425,9 @@ class ApiController extends Controller
                 return response()->json($arr);
             endif;
 
-            if (($user->kyc_status ==  0) && $amount > $without_kyc_withdrawal_limit):
-                $arr                                =   array('status' => false, 'message' => "Without kyc withdrawal limit amount is $without_kyc_withdrawal_limit");
-                return response()->json($arr);
+            $kycBlock = app(KycPolicy::class)->withdrawalBlockMessage($user, (float) $amount);
+            if ($kycBlock !== null):
+                return response()->json(array('status' => false, 'message' => $kycBlock, 'kyc_required' => true));
             endif;
 
             # Validation
@@ -2450,6 +2483,11 @@ class ApiController extends Controller
         # End Payment Info
 
         elseif ($transfer_type == 'deposit') :
+
+            $kycBlock = app(KycPolicy::class)->depositBlockMessage($user);
+            if ($kycBlock !== null) {
+                return response()->json(['status' => false, 'message' => $kycBlock, 'kyc_required' => true]);
+            }
 
             # Validation
             $validator                              =   Validator::make(request()->all(), [
@@ -2565,6 +2603,10 @@ class ApiController extends Controller
         endif;
         # End Validation
         $userId = auth('api')->user()->id;
+        $kycBlock = app(KycPolicy::class)->depositBlockMessage(auth('api')->user());
+        if ($kycBlock !== null) {
+            return response()->json(['status' => false, 'message' => $kycBlock, 'kyc_required' => true]);
+        }
         // $deposit_type = request()->deposit_type;
        
         $amount                 =   request()->amount;

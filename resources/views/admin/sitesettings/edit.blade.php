@@ -400,6 +400,33 @@
                                             </div>
                                             <!-- End Without kyc withdrawal limit -->
 
+                                            <!-- KYC controls -->
+                                            <div class="col-md-12">
+                                                <input type="hidden" name="kyc_settings_present" value="1">
+                                                <div class="form-group border rounded p-3 mb-3">
+                                                    <label class="d-block mb-2"><strong>KYC controls</strong></label>
+                                                    <small class="text-muted d-block mb-2">Defaults keep the current app behaviour. Turning KYC off removes the profile option and the deposit/withdrawal KYC checks. A user who is already verified is not asked again.</small>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="kyc_enabled" id="kyc_enabled" value="1" {{ (int) old('kyc_enabled', $sitesetting->kyc_enabled ?? 1) === 1 ? 'checked' : '' }}>
+                                                        <label class="form-check-label" for="kyc_enabled">KYC enabled</label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="kyc_show_in_profile" id="kyc_show_in_profile" value="1" {{ (int) old('kyc_show_in_profile', $sitesetting->kyc_show_in_profile ?? 1) === 1 ? 'checked' : '' }}>
+                                                        <label class="form-check-label" for="kyc_show_in_profile">Show KYC option in Profile</label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="kyc_required_for_deposit" id="kyc_required_for_deposit" value="1" {{ (int) old('kyc_required_for_deposit', $sitesetting->kyc_required_for_deposit ?? 0) === 1 ? 'checked' : '' }}>
+                                                        <label class="form-check-label" for="kyc_required_for_deposit">Require KYC before deposit</label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="kyc_required_for_withdrawal" id="kyc_required_for_withdrawal" value="1" {{ (int) old('kyc_required_for_withdrawal', $sitesetting->kyc_required_for_withdrawal ?? 0) === 1 ? 'checked' : '' }}>
+                                                        <label class="form-check-label" for="kyc_required_for_withdrawal">Require KYC before every withdrawal</label>
+                                                    </div>
+                                                    <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
+                                                </div>
+                                            </div>
+                                            <!-- End KYC controls -->
+
                                             <!-- Ludo King room code validation -->
                                             <div class="col-md-3">
                                                 <div class="form-group">

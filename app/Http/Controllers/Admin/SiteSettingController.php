@@ -41,6 +41,16 @@ class SiteSettingController extends Controller
 
         $update_array = $request->all();
 
+        // Unchecked boxes are absent from the form post. Only apply them when
+        // the KYC section was actually submitted, so an older cached form
+        // cannot turn these flags off by accident.
+        if ($request->boolean('kyc_settings_present')) {
+            foreach (['kyc_enabled', 'kyc_show_in_profile', 'kyc_required_for_deposit', 'kyc_required_for_withdrawal'] as $flag) {
+                $update_array[$flag] = $request->boolean($flag) ? 1 : 0;
+            }
+        }
+        unset($update_array['kyc_settings_present']);
+
         $sitesetting->update($update_array);
         Cache::forget('site_setting');
 
