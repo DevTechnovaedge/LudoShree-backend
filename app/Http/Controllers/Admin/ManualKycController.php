@@ -59,7 +59,9 @@ class ManualKycController extends Controller
         $user->kyc_review_remark = $request->input('remark');
         $user->save();
 
-        return back()->with('back_msg', 'Manual KYC approved.');
+        app(\App\Services\KycDecisionNotifier::class)->approved($user->fresh() ?? $user);
+
+        return back()->with('back_msg', 'Manual KYC approved. The user has been notified.');
     }
 
     public function reject(Request $request, int $id)
@@ -71,7 +73,9 @@ class ManualKycController extends Controller
         $user->kyc_review_remark = $request->input('remark') ?: 'Rejected by admin';
         $user->save();
 
-        return back()->with('back_msg', 'Manual KYC rejected. The user can submit again.');
+        app(\App\Services\KycDecisionNotifier::class)->rejected($user->fresh() ?? $user);
+
+        return back()->with('back_msg', 'Manual KYC rejected. The user has been notified and can submit again.');
     }
 
     private function authorizeManualDecision(): void

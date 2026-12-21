@@ -293,6 +293,7 @@ class UserController extends Controller
     {
         $data                    =  [];
         $id                      =  request()->id;
+        $previousKycStatus       =  $id ? optional($this->eloquentModel()->find($id))->kyc_status : null;
         $uid                     =  request()->uid ? request()->uid : generate_uid();
 
         $profile                 =   uploadFile('profile', "profile/$uid/");
@@ -332,6 +333,15 @@ class UserController extends Controller
             ],
             $data
         );
+
+        if ($record && $id && (int) $previousKycStatus !== (int) $record->kyc_status) {
+            $notifier = app(\App\Services\KycDecisionNotifier::class);
+            if ((int) $record->kyc_status === 1) {
+                $notifier->approved($record);
+            } elseif ((int) $record->kyc_status === 2) {
+                $notifier->rejected($record);
+            }
+        }
 
         return $record;
     }
