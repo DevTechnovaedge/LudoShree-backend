@@ -426,14 +426,14 @@
                                                         <strong>KYC method</strong>
                                                         <div class="form-check">
                                                             <input class="form-check-input" type="radio" name="kyc_manual_enabled" id="kyc_method_otp" value="0" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? '' : 'checked' }}>
-                                                            <label class="form-check-label" for="kyc_method_otp">OTP KYC</label>
+                                                            <label class="form-check-label" for="kyc_method_otp">DigiLocker KYC</label>
                                                         </div>
                                                         <div class="form-check">
                                                             <input class="form-check-input" type="radio" name="kyc_manual_enabled" id="kyc_method_manual" value="1" {{ (int) old('kyc_manual_enabled', $sitesetting->kyc_manual_enabled ?? 0) === 1 ? 'checked' : '' }}>
                                                             <label class="form-check-label" for="kyc_method_manual">Manual KYC</label>
                                                         </div>
                                                     </div>
-                                                    <small class="text-muted d-block mt-1">Only one method is shown in the app. OTP KYC uses the Aadhaar-linked mobile. Manual KYC asks for Aadhaar photos and stays unverified until admin approves. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
+                                                    <small class="text-muted d-block mt-1">Only one method is shown in the app. DigiLocker KYC uses the API Sathi key. The user enters Aadhaar and OTP on the DigiLocker screen. API Sathi Aadhaar OTP is not live yet. Manual KYC asks for Aadhaar photos and stays unverified until admin approves. <a href="{{ url('admin/kyc-manual') }}">Open Manual KYC Review</a></small>
                                                     <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
                                                     <div class="form-group mt-3 mb-0">
                                                         <label for="apisathi_api_key">API Sathi key</label>
