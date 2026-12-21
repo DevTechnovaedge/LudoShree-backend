@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+
+class ManualKycController extends Controller
+{
+    public function index()
+    {
+        $this->authorize('permissions', ['kyc_pending_users', 'view']);
+
+        $query = User::query()->where('kyc_status', 3);
+        if (Schema::hasColumn('users', 'kyc_submitted_at')) {
+            $query->orderByDesc('kyc_submitted_at');
+        }
+
+        $records = $query->orderByDesc('id')->paginate(20);
+
+        return view('admin.kyc.manual', compact('records'));
+    }
+
+    public function approve(Request $request, int $id)
+    {
+        $this->authorizeManualDecision();
+
+        $user = User::query()->where('kyc_status', 3)->findOrFail($id);
+
+        $duplicate = User::query()
+            ->where('kyc_status', 1)
+            ->where('document_id', $user->document_id)
+            ->where('id', '!=', $user->id)
+            ->exists();
+
+        if (! $user->document_id) {
+            return back()->with('back_msg', 'Aadhaar number is missing.');
+        }
+
+        if ($duplicate) {
+            return back()->with('back_msg', 'This Aadhaar number is already approved for another user.');
+        }
+
+        if (! $user->kyc_document_front || ! $user->kyc_document_back) {
+            return back()->with('back_msg', 'Front and back Aadhaar images are required before approval.');
+        }
+
+        $user->kyc_status = 1;
+        $user->kyc_review_remark = $request->input('remark');
+        $user->save();
+
+        return back()->with('back_msg', 'Manual KYC approved.');
+    }
+
+    public function reject(Request $request, int $id)
+    {
+        $this->authorizeManualDecision();
+
+        $user = User::query()->where('kyc_status', 3)->findOrFail($id);
+        $user->kyc_status = 2;
+        $user->kyc_review_remark = $request->input('remark') ?: 'Rejected by admin';
+        $user->save();
+
+        return back()->with('back_msg', 'Manual KYC rejected. The user can submit again.');
+    }
+
+    private function authorizeManualDecision(): void
+    {
+        $admin = auth('admin')->user();
+        $canEditUsers = $admin && (
+            $this->adminCan($admin, 'all_users', 'edit')
+            || $this->adminCan($admin, 'kyc_pending_users', 'edit')
+        );
+
+        abort_unless($canEditUsers, 403);
+    }
+
+    private function adminCan($admin, string $module, string $access): bool
+    {
+        foreach ($admin->permissions as $permission) {
+            if ($permission->module_code === $module) {
+                return (int) ($access === 'edit' ? $permission->rr_edit : $permission->rr_view) === 1;
+            }
+        }
+
+        return false;
+    }
+}

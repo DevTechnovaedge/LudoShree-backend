@@ -423,6 +423,12 @@
                                                         <label class="form-check-label" for="kyc_required_for_withdrawal">Require KYC before every withdrawal</label>
                                                     </div>
                                                     <small class="text-muted d-block mt-2">If “every withdrawal” is off, the existing without-KYC withdrawal limit still applies.</small>
+                                                    <div class="form-group mt-3 mb-0">
+                                                        <label for="apisathi_api_key">API Sathi key</label>
+                                                        <input type="password" class="form-control" id="apisathi_api_key" name="apisathi_api_key" autocomplete="new-password" placeholder="{{ \App\Services\ApiSathiKey::masked() !== '' ? 'Saved: '.\App\Services\ApiSathiKey::masked().'  — paste a new key to replace it' : 'Paste live_ or test_ key' }}">
+                                                        @error('apisathi_api_key') <div class="text-danger">{{ $message }}</div> @enderror
+                                                        <small class="text-muted">Leave blank to keep the saved key. The full key is not shown again.</small>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <!-- End KYC controls -->

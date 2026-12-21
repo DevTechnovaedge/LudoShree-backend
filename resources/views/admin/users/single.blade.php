@@ -409,6 +409,8 @@
                                             $status_border_view = 'border-success';
                                         elseif(($record->kyc_status ?? '') == 2):
                                             $status_border_view = 'border-danger';
+                                        elseif(($record->kyc_status ?? '') == 3):
+                                            $status_border_view = 'border-info';
                                         endif;
 
                                         @endphp
@@ -420,6 +422,7 @@
                                                     <option value="0" {{ ( old('kyc_status', $record->kyc_status ?? '') == 0 ) ? 'selected' : '' }}>Pending</option>
                                                     <option value="1" {{ ( old('kyc_status', $record->kyc_status ?? '') == 1 ) ? 'selected' : '' }}>Approved</option>
                                                     <option value="2" {{ ( old('kyc_status', $record->kyc_status ?? '') == 2 ) ? 'selected' : '' }}>Rejected</option>
+                                                    <option value="3" {{ ( old('kyc_status', $record->kyc_status ?? '') == 3 ) ? 'selected' : '' }}>Under Review</option>
                                                 </select>
                                             </div>
                                         </div>

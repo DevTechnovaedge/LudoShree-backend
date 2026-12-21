@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class SiteSetting extends Model
 {
     use HasFactory;
-   
+
+    protected $hidden = [
+        'apisathi_api_key',
+    ];
+
     protected $appends  =   [
                                 'logo_url',
                                 'fav_icon_url',
@@ -66,6 +70,7 @@ class SiteSetting extends Model
         'kyc_show_in_profile',
         'kyc_required_for_deposit',
         'kyc_required_for_withdrawal',
+        'apisathi_api_key',
         'rules',
         'privacy_policy',
         'important_notification',

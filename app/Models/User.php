@@ -80,6 +80,9 @@ class User extends Authenticatable
         'status',
         'aadhaar_card_details',
         'aadhar_kyc_request_id',
+        'kyc_method',
+        'kyc_submitted_at',
+        'kyc_review_remark',
         'is_cashier',
         'registration_bonus_pending',
         'is_king_player',
@@ -169,6 +172,8 @@ class User extends Authenticatable
             $kyc_status_label = 'Approved';
         elseif ($this->kyc_status == 2) :
             $kyc_status_label = 'Rejected';
+        elseif ($this->kyc_status == 3) :
+            $kyc_status_label = 'Under Review';
         endif;
         return $kyc_status_label;
     }
@@ -182,6 +187,8 @@ class User extends Authenticatable
             $kyc_status_view = '<span class="btn btn-success btn-sm">Approved</span>';
         elseif ($this->kyc_status == 2) :
             $kyc_status_view = '<span class="btn btn-danger btn-sm">Rejected</span>';
+        elseif ($this->kyc_status == 3) :
+            $kyc_status_view = '<span class="btn btn-info btn-sm">Under Review</span>';
         endif;
 
         return $kyc_status_view;

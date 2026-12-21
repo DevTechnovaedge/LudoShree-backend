@@ -746,6 +746,106 @@ class ApiController extends Controller
     }
     # End Update KYC
 
+    public function submit_manual_kyc()
+    {
+        $user = $this->user();
+        $kyc = app(KycPolicy::class);
+
+        if (! $user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($kyc->verified($user)) {
+            return response()->json([
+                'status' => true,
+                'message' => 'KYC already verified',
+                'kyc_already_verified' => true,
+                'user' => new UserResource($user),
+                'kyc' => $kyc->appPayload($user),
+            ]);
+        }
+
+        if (! $kyc->enabled()) {
+            return response()->json(['status' => false, 'message' => 'KYC is currently turned off.']);
+        }
+
+        $validator = Validator::make(request()->all(), [
+            'document_id' => [
+                'required',
+                'regex:/^\d{12}$/',
+                Rule::unique('users', 'document_id')->where(function ($query) {
+                    $query->whereIn('kyc_status', [1, 3]);
+                })->ignore($user->id),
+            ],
+            'kyc_document_front' => 'required|file|mimes:jpg,jpeg,png,webp|max:4096',
+            'kyc_document_back' => 'required|file|mimes:jpg,jpeg,png,webp|max:4096',
+        ], [
+            'document_id.regex' => 'Invalid Aadhar number.',
+            'document_id.unique' => 'This Aadhaar number is already used for another KYC.',
+            'kyc_document_front.required' => 'Upload the front side of the Aadhaar card.',
+            'kyc_document_back.required' => 'Upload the back side of the Aadhaar card.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => false, 'message' => $validator->errors()->first()]);
+        }
+
+        $front = $this->storeManualKycImage($user, 'kyc_document_front', 'kyc_document_front');
+        $back = $this->storeManualKycImage($user, 'kyc_document_back', 'kyc_document_back');
+
+        if ($front === null || $back === null) {
+            return response()->json(['status' => false, 'message' => 'Could not save the Aadhaar images. Please try again.']);
+        }
+
+        $user->document_type_id = 1;
+        $user->document_id = request()->document_id;
+        $user->kyc_document_front = $front;
+        $user->kyc_document_back = $back;
+        $user->kyc_status = 3;
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_method')) {
+            $user->kyc_method = 'manual';
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_submitted_at')) {
+            $user->kyc_submitted_at = now();
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_review_remark')) {
+            $user->kyc_review_remark = null;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
+            $user->aadhar_kyc_request_id = null;
+        }
+        $user->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Documents submitted. Admin will check them and approve KYC manually.',
+            'kyc_under_review' => true,
+            'user' => new UserResource($user->fresh() ?? $user),
+            'kyc' => $kyc->appPayload($user->fresh() ?? $user),
+        ]);
+    }
+
+    private function storeManualKycImage($user, string $field, string $folder): ?string
+    {
+        $file = request()->file($field);
+        if (! $file) {
+            return null;
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return null;
+        }
+
+        $name = $folder.'-'.uniqid().'.'.$extension;
+        $stored = \Illuminate\Support\Facades\Storage::disk('public')->put(
+            $folder.'/'.$user->uid.'/'.$name,
+            $file->get()
+        );
+
+        return $stored ? $name : null;
+    }
+
     public function verify_aadhar_card_otp()
     {
         $user = $this->user();
@@ -803,6 +903,12 @@ class ApiController extends Controller
         $user->kyc_status = 1;
         if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
             $user->aadhar_kyc_request_id = null;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_method')) {
+            $user->kyc_method = 'otp';
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'kyc_review_remark')) {
+            $user->kyc_review_remark = null;
         }
         $user->save();
 

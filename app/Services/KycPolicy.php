@@ -44,6 +44,10 @@ class KycPolicy
             return null;
         }
 
+        if ($user && (int) $user->kyc_status === 3) {
+            return 'KYC is under review. Please wait for admin approval before deposit.';
+        }
+
         return 'KYC is required before deposit. Please verify your Aadhaar from Profile.';
     }
 
@@ -54,6 +58,10 @@ class KycPolicy
         }
 
         if ($this->requiredForWithdrawal()) {
+            if ($user && (int) $user->kyc_status === 3) {
+                return 'KYC is under review. Please wait for admin approval before withdrawal.';
+            }
+
             return 'KYC is required before withdrawal. Please verify your Aadhaar from Profile.';
         }
 
@@ -77,6 +85,8 @@ class KycPolicy
             'required_for_withdrawal' => $this->requiredForWithdrawal(),
             'verified' => $this->verified($user),
             'status' => (int) ($user->kyc_status ?? 0),
+            'under_review' => (int) ($user->kyc_status ?? 0) === 3,
+            'manual_allowed' => $this->enabled(),
             'without_kyc_withdrawal_limit' => site_setting()->without_kyc_withdrawal_limit ?? null,
         ];
     }

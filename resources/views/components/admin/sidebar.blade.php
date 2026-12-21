@@ -70,6 +70,14 @@
                             </a>
                         </li>
                         @endcan
+                        @can('permissions', ['kyc_pending_users', 'view'])
+                        <li class="nav-item {{ request()->is('admin/kyc-manual') ? 'active' : '' }}">
+                            <a href="{{ url('admin/kyc-manual') }}" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Manual KYC Review</p>
+                            </a>
+                        </li>
+                        @endcan
                         @can('permissions', ['kyc_complete_users', 'view'])
                         <li class="nav-item {{ (request()->filter == 'kyc_complete') ? 'active' : '' }}">
                             <a href="{{ url('admin/users?filter=kyc_complete') }}" class="nav-link">
