@@ -195,54 +195,14 @@ class ApiController extends Controller
     }
 
     /**
-     * Bank details for cashier withdrawal screens: parse stored payment_info HTML from transfer(),
-     * or fall back to the user's saved bank_account financial row.
+     * Payout details for cashier withdrawal screens: bank account or UPI ID,
+     * parsed from the payment_info stored by transfer().
      *
-     * @return array{account_name: ?string, account_number: ?string, ifsc_code: ?string, payment_info_raw: ?string}
+     * @return array{payout_method: ?string, upi_id: ?string, account_name: ?string, account_number: ?string, ifsc_code: ?string, payment_info_raw: ?string}
      */
     private function withdrawalBankDetailsForCashier(Transaction $transaction): array
     {
-        $raw = $transaction->payment_info;
-        $account_name = null;
-        $account_number = null;
-        $ifsc_code = null;
-
-        if (is_string($raw) && $raw !== '') {
-            if (preg_match('/Account Name\s*:\s*([^<\n\r]+)/iu', $raw, $m)) {
-                $account_name = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            }
-            if (preg_match('/Account Number\s*:\s*([^<\n\r]+)/iu', $raw, $m)) {
-                $account_number = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            }
-            if (preg_match('/IFSC\s*Code\s*:\s*([^<\n\r]+)/iu', $raw, $m)) {
-                $ifsc_code = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            }
-        }
-
-        $missingCore = ($account_number === null || $account_number === '')
-            && ($ifsc_code === null || $ifsc_code === '');
-
-        if ($missingCore && $transaction->user_id) {
-            $bank = Financial::query()
-                ->where('user_id', $transaction->user_id)
-                ->where('type', 'bank_account')
-                ->orderByDesc('is_default')
-                ->orderByDesc('id')
-                ->first();
-
-            if ($bank) {
-                $account_name = $account_name ?: $bank->account_name;
-                $account_number = $account_number ?: $bank->account_number;
-                $ifsc_code = $ifsc_code ?: $bank->ifsc_code;
-            }
-        }
-
-        return [
-            'account_name' => $account_name,
-            'account_number' => $account_number,
-            'ifsc_code' => $ifsc_code,
-            'payment_info_raw' => is_string($raw) ? $raw : null,
-        ];
+        return app(\App\Services\WithdrawalDestination::class)->describe($transaction);
     }
 
     /**
@@ -2729,40 +2689,12 @@ class ApiController extends Controller
             $total_balance                =  $user->win_wallet_amount - $amount;
             #
 
-            # Payment Info (withdrawals: bank account only; UPI not accepted)
-            $payment_payload        =   json_decode($payment_info ?? '');
-
-            if (! is_object($payment_payload)) {
-                return response()->json(['status' => false, 'message' => 'Withdrawal requires valid bank account details.']);
+            # Payment Info: bank account or UPI, read from the user's saved record.
+            $destination = app(\App\Services\WithdrawalDestination::class)->resolve((int) $user->id, $payment_info);
+            if (! $destination['ok']) {
+                return response()->json(['status' => false, 'message' => $destination['message']]);
             }
-
-            if (($payment_payload->type ?? '') === 'upi') {
-                return response()->json(['status' => false, 'message' => 'Unable to add UPI now. Only bank account can be saved.']);
-            }
-
-            if (($payment_payload->type ?? '') !== 'bank_account') {
-                return response()->json(['status' => false, 'message' => 'Withdrawal requires bank account details.']);
-            }
-
-            $account_name       = $payment_payload->account_name ?? '';
-            $account_number     = $payment_payload->account_number ?? '';
-            $ifsc_code          = $payment_payload->ifsc_code ?? '';
-
-            if ($account_name === '' || $account_number === '' || $ifsc_code === '') {
-                return response()->json(['status' => false, 'message' => 'Please provide account name, account number and IFSC code.']);
-            }
-
-            $payment_info = "Account Name : $account_name <br>
-                                 Account Number :  $account_number <br>
-                                   IFSC Code : $ifsc_code
-                                ";
-
-            /*
-            // Previously (UPI disabled — rejected earlier in this block):
-            // elseif (($payment_info->type ?? '') == 'upi'):
-            //     $payment_info = $payment_info->upi_id;
-            // endif;
-            */
+            $payment_info = $destination['payment_info'];
 
         # End Payment Info
 
@@ -3612,123 +3544,70 @@ class ApiController extends Controller
     # Store Financial Details
     public function store_financial_details()
     {
-
-
         # Validation
-        // Original rule allowed both: 'type' => 'required|in:bank_account,upi',
-        $validator                              =   Validator::make(request()->all(), [
-            'type'                 => 'required',
+        $validator = Validator::make(request()->all(), [
+            'type' => 'required|in:bank_account,upi',
         ]);
 
         if ($validator->fails()) :
-            $arr                                =   array('status' => false, 'message' => $validator->errors()->first());
-            return response()->json($arr);
+            return response()->json(['status' => false, 'message' => $validator->errors()->first()]);
         endif;
 
-        $type               =   request()->type;
+        $type = request()->type;
+        $is_default = request()->boolean('is_default') ? 1 : 0;
+        $user_id = auth('api')->user()->id;
 
         if ($type === 'upi') {
-            return response()->json(['status' => false, 'message' => 'Unable to add UPI now. Only bank account can be saved.']);
-        }
-
-        if ($type !== 'bank_account') {
-            return response()->json(['status' => false, 'message' => 'Only bank account details can be saved.']);
-        }
-        $account_name       =   request()->account_name;
-        $account_number     =   request()->account_number;
-        $ifsc_code          =   request()->ifsc_code;
-        $is_default             =   request()->is_default;
-
-        $user_id            =   auth('api')->user()->id;
-
-        if ($is_default):
-
-            Financial::whereUserId($user_id)->update(['is_default' => 0]);
-        endif;
-
-        if ($type == 'bank_account'):
-            $validator                              =   Validator::make(request()->all(), [
-                'account_name'                 => 'required',
-                'account_number'                 => 'required',
-                'ifsc_code'                     => 'required',
+            $upi_id = trim((string) request()->upi_id);
+            if (! \App\Services\WithdrawalDestination::upiLooksValid($upi_id)) {
+                return response()->json(['status' => false, 'message' => 'Enter a valid UPI ID, for example name@bank.']);
+            }
+            $values = ['upi_id' => $upi_id];
+        } else {
+            $validator = Validator::make(request()->all(), [
+                'account_name' => 'required|string|max:100',
+                'account_number' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
+                'ifsc_code' => ['required', 'string', 'regex:/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/'],
+            ], [
+                'account_number.regex' => 'Account number must be 6 to 20 digits.',
+                'ifsc_code.regex' => 'Enter a valid 11-character IFSC code.',
             ]);
 
             if ($validator->fails()) :
-                $arr                                =   array('status' => false, 'message' => $validator->errors()->first());
-                return response()->json($arr);
+                return response()->json(['status' => false, 'message' => $validator->errors()->first()]);
             endif;
 
-            $financial_data         = Financial::updateOrCreate(
-                [
-                    'id'                => request()->id
-                ],
-                [
-                    'user_id'              => $user_id,
-                    'type'              => $type,
-                    'account_name'      => $account_name,
-                    'account_number'    => $account_number,
-                    'ifsc_code'         => $ifsc_code,
-                    'is_default'        => $is_default,
-                ]
-            );
+            $values = [
+                'account_name' => trim((string) request()->account_name),
+                'account_number' => trim((string) request()->account_number),
+                'ifsc_code' => strtoupper(trim((string) request()->ifsc_code)),
+            ];
+        }
+
+        if ($is_default):
+            Financial::whereUserId($user_id)->update(['is_default' => 0]);
         endif;
 
-        /*
-        // UPI branch disabled — requests with type=upi return error above. Kept for reference:
-        // $upi_id             =   request()->upi_id;
-        // $status             =   request()->status;
-        // if ($type == 'upi'):
-        //     $validator                              =   Validator::make(request()->all(), [
-        //         'upi_id'                 => 'required'
-        //     ]);
-        //
-        //     if ($validator->fails()) :
-        //         $arr                                =   array('status' => false, 'message' => $validator->errors()->first());
-        //         return response()->json($arr);
-        //     endif;
-        //
-        //     $financial_data         = Financial::updateOrCreate(
-        //         [
-        //             'id'                => request()->id
-        //         ],
-        //         [
-        //             'user_id'           => $user_id,
-        //             'type'              => $type,
-        //             'upi_id'            => $upi_id,
-        //             'is_default'        => $is_default,
-        //             'status'        => $status,
-        //         ]
-        //     );
-        // endif;
-        */
+        // The app sends the user id in "id", so the saved row is found by user
+        // and type. One UPI and one bank account per user, never another user's row.
+        $existing = Financial::whereUserId($user_id)->whereType($type)->latest('id')->first();
+        $created = $existing === null;
 
-        # End Validation
+        $financial_data = Financial::updateOrCreate(
+            ['id' => $existing?->id],
+            $values + [
+                'user_id' => $user_id,
+                'type' => $type,
+                'is_default' => $is_default,
+            ]
+        );
 
-
-
-        if ($financial_data ?? null):
-            #
-            $message            =   "";
-            if ($financial_data->wasRecentlyCreated) :
-                $message = "Record  added successfully";
-            else:
-                $message = "Record  updated successfully";
-            endif;
-            #
-
-            $arr                    =   [
-                'status'    => true,
-                'message'   => $message,
-                'data'      => new FinancialResource($financial_data),
-                'user'      => new UserResource($this->user())
-            ];
-        else:
-            $arr                    =   [
-                'status'    => true,
-                'message'   => 'No records found',
-                'user'      => new UserResource($this->user())
-            ];
-        endif;
+        $arr = [
+            'status' => true,
+            'message' => $created ? 'Record  added successfully' : 'Record  updated successfully',
+            'data' => new FinancialResource($financial_data),
+            'user' => new UserResource($this->user()),
+        ];
 
         return response()->json($arr);
     }
