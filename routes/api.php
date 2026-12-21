@@ -66,6 +66,7 @@ Route::middleware('auth:api')->group(function () {
     Route::post('update-profile', [ApiController::class, 'update_profile'])->middleware('auth:api');
     Route::post('update-kyc', [ApiController::class, 'update_kyc'])->middleware('auth:api')->middleware('throttle:aadhar-kyc');
     Route::post('verify-aadhar-card-otp', [ApiController::class, 'verify_aadhar_card_otp'])->middleware('auth:api')->middleware('throttle:verify-aadhar-kyc');
+    Route::post('submit-manual-kyc', [ApiController::class, 'submit_manual_kyc'])->middleware('auth:api')->middleware('throttle:submit-manual-kyc');
     Route::get('profile', [ApiController::class, 'profile'])->middleware('auth:api');
     # End Profile
 });
