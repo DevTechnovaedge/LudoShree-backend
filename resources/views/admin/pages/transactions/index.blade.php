@@ -53,20 +53,26 @@
 											@if($withdrawalAvailability->isOpen())
 												Users can send new withdrawal requests.
 											@else
-												Users cannot send new requests. They see: “{{ $withdrawalAvailability->closedMessage() }}”
+												Users cannot send new requests. The app shows: “{{ $withdrawalAvailability->closedMessage() }}”
 											@endif
 										</small>
 									</div>
 								</div>
 								@can('permissions', [$shared_data->permission_key, 'edit'])
 									@if($withdrawalAvailability->isOpen())
-										<form method="post" action="{{ url('admin/withdrawal-availability') }}" class="wd-intake-form" onsubmit="return confirm('Pause new withdrawal requests? Users will see your remark.');">
+										<form method="post" action="{{ url('admin/withdrawal-availability') }}" class="wd-intake-form" onsubmit="return requireWithdrawalMessage(this) && confirm('Pause new withdrawal requests? Users will see this message in the app.');">
 											@csrf
 											<input type="hidden" name="action" value="pause">
-											<input type="text" name="remark" class="form-control" maxlength="300" required placeholder="Remark users will see, e.g. Bank maintenance till 6 PM" value="{{ old('remark') }}">
+											<input type="text" name="remark" class="form-control" minlength="3" maxlength="300" required placeholder="Message users will see, e.g. Bank maintenance till 6 PM" value="{{ old('remark') }}">
 											<button type="submit" class="btn btn-danger">Pause withdrawals</button>
 										</form>
 									@else
+										<form method="post" action="{{ url('admin/withdrawal-availability') }}" class="wd-intake-form" onsubmit="return requireWithdrawalMessage(this);">
+											@csrf
+											<input type="hidden" name="action" value="update-message">
+											<input type="text" name="remark" class="form-control" minlength="3" maxlength="300" required placeholder="Message users will see" value="{{ old('remark', $withdrawalAvailability->remark()) }}">
+											<button type="submit" class="btn btn-outline-danger">Update message</button>
+										</form>
 										<form method="post" action="{{ url('admin/withdrawal-availability') }}" onsubmit="return confirm('Open withdrawals again?');">
 											@csrf
 											<input type="hidden" name="action" value="resume">
@@ -86,6 +92,18 @@
 								.wd-intake-form input { max-width: 420px; }
 								.wd-intake-form button { white-space: nowrap; }
 							</style>
+							<script>
+								function requireWithdrawalMessage(form) {
+									var input = form.querySelector('input[name="remark"]');
+									var message = input ? input.value.trim() : '';
+									if (message.length < 3) {
+										alert('Enter the message users will see. It must be at least 3 characters.');
+										if (input) input.focus();
+										return false;
+									}
+									return true;
+								}
+							</script>
 						@endif
 
 						<div class="row">

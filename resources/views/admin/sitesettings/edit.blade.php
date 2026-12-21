@@ -255,9 +255,10 @@
                     @endforeach
                 </div>
                 <div class="form-group" id="withdrawal-remark-group">
-                    <label for="withdrawal_closed_remark">Remark shown to users while withdrawals are off</label>
-                    <input type="text" class="form-control" id="withdrawal_closed_remark" name="withdrawal_closed_remark" maxlength="300" placeholder="e.g. Bank maintenance till 6 PM" value="{{ old('withdrawal_closed_remark', $s->withdrawal_closed_remark ?? '') }}">
-                    <small class="text-muted">Required when Withdrawals is Off. You can also pause or resume from Pending Withdrawals.</small>
+                    <label for="withdrawal_closed_remark">Message users will see while withdrawals are off</label>
+                    <input type="text" class="form-control" id="withdrawal_closed_remark" name="withdrawal_closed_remark" minlength="3" maxlength="300" placeholder="e.g. Bank maintenance till 6 PM" value="{{ old('withdrawal_closed_remark', $s->withdrawal_closed_remark ?? '') }}">
+                    <small class="text-muted">Required to turn withdrawals off. The app shows this message on the withdrawal screen.</small>
+                    <div class="text-danger" id="withdrawal-remark-error" hidden>Enter the message users will see. It must be at least 3 characters.</div>
                 </div>
                 <div class="set-shortcut">
                     <div>
@@ -519,8 +520,12 @@
 
         var withdrawalSelect = document.getElementById('all_withdrawal');
         var remarkGroup = document.getElementById('withdrawal-remark-group');
+        var remarkInput = document.getElementById('withdrawal_closed_remark');
+        var remarkError = document.getElementById('withdrawal-remark-error');
         function syncWithdrawalRemark() {
-            if (withdrawalSelect && remarkGroup) remarkGroup.style.display = withdrawalSelect.value === '0' ? '' : 'none';
+            var off = withdrawalSelect && withdrawalSelect.value === '0';
+            if (remarkGroup) remarkGroup.style.display = off ? '' : 'none';
+            if (remarkInput) remarkInput.required = !!off;
         }
         if (withdrawalSelect) withdrawalSelect.addEventListener('change', syncWithdrawalRemark);
         syncWithdrawalRemark();
@@ -540,7 +545,18 @@
         if (form) {
             form.addEventListener('input', markDirty);
             form.addEventListener('change', markDirty);
-            form.addEventListener('submit', function () { saving = true; });
+            form.addEventListener('submit', function (event) {
+                var message = remarkInput ? remarkInput.value.trim() : '';
+                if (withdrawalSelect && withdrawalSelect.value === '0' && message.length < 3) {
+                    event.preventDefault();
+                    syncWithdrawalRemark();
+                    if (remarkError) remarkError.hidden = false;
+                    if (remarkInput) remarkInput.focus();
+                    return;
+                }
+                if (remarkError) remarkError.hidden = true;
+                saving = true;
+            });
         }
         window.addEventListener('beforeunload', function (e) {
             if (!saving && bar && bar.classList.contains('dirty')) {

@@ -59,14 +59,18 @@ class TransactionController extends Controller
         $action = (string) $request->input('action');
         $back = redirect('admin/transactions?filter=pending-withdrawals');
 
-        if ($action === 'pause') {
-            $remark = trim((string) $request->input('remark', ''));
-            if (mb_strlen($remark) < 3 || mb_strlen($remark) > 300) {
-                return $back->withErrors(['remark' => 'Write a remark of 3 to 300 characters. Users will see it in the app.']);
+        if ($action === 'pause' || $action === 'update-message') {
+            $remark = (string) $request->input('remark', '');
+            if (! $availability->remarkIsUsable($remark)) {
+                return $back->withInput()->withErrors(['remark' => 'Write the message users will see. It must be 3 to 300 characters. Withdrawals were not turned off.']);
             }
             $availability->pause($remark);
 
-            return $back->with('back_msg', 'New withdrawal requests are paused. Users see your remark in the app.');
+            $saved = $availability->closedMessage();
+
+            return $back->with('back_msg', $action === 'pause'
+                ? 'New withdrawal requests are paused. Users see: '.$saved
+                : 'Withdrawal message updated. Users see: '.$saved);
         }
 
         if ($action === 'resume') {

@@ -62,10 +62,11 @@ class SiteSettingController extends Controller
             'site_name'=>'required'
         ]);
 
-        // Turning withdrawals off needs a remark, which users see in the app.
-        $withdrawalRemark = trim((string) $request->input('withdrawal_closed_remark', ''));
-        if ($request->has('all_withdrawal_status') && (string) $request->input('all_withdrawal_status') === '0' && mb_strlen($withdrawalRemark) < 3) {
-            return back()->withInput()->withErrors(['withdrawal_closed_remark' => 'Write a remark before turning withdrawals off. Users will see it in the app.']);
+        // Turning withdrawals off needs the message users will see in the app.
+        $availability = app(\App\Services\WithdrawalAvailability::class);
+        $withdrawalRemark = $availability->cleanRemark((string) $request->input('withdrawal_closed_remark', ''));
+        if ($request->has('all_withdrawal_status') && (string) $request->input('all_withdrawal_status') === '0' && ! $availability->remarkIsUsable($withdrawalRemark)) {
+            return back()->withInput()->withErrors(['withdrawal_closed_remark' => 'Write the message users will see before turning withdrawals off. It must be 3 to 300 characters.']);
         }
 
         // Deposit methods, their keys, the manual UPI ID and the QR image are

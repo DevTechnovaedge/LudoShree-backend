@@ -58,13 +58,28 @@ class WithdrawalAvailability
         ];
     }
 
-    public function pause(string $remark): void
+    /**
+     * Trim and collapse a message admin typed for users. Empty string if unusable.
+     */
+    public function cleanRemark(string $remark): string
     {
         $remark = trim(preg_replace('/\s+/u', ' ', strip_tags($remark)) ?? '');
 
+        return mb_substr($remark, 0, 300);
+    }
+
+    public function remarkIsUsable(string $remark): bool
+    {
+        $length = mb_strlen($this->cleanRemark($remark));
+
+        return $length >= 3 && $length <= 300;
+    }
+
+    public function pause(string $remark): void
+    {
         $this->write([
             'all_withdrawal_status' => 0,
-            'withdrawal_closed_remark' => mb_substr($remark, 0, 300),
+            'withdrawal_closed_remark' => $this->cleanRemark($remark),
         ]);
     }
 

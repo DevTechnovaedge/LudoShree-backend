@@ -184,6 +184,17 @@ class WithdrawalPayoutTest extends TestCase
         $this->assertNull(DB::table('site_settings')->value('withdrawal_closed_remark'));
     }
 
+    public function test_turning_withdrawals_off_requires_a_user_message(): void
+    {
+        $availability = app(\App\Services\WithdrawalAvailability::class);
+
+        $this->assertFalse($availability->remarkIsUsable(''));
+        $this->assertFalse($availability->remarkIsUsable('  '));
+        $this->assertFalse($availability->remarkIsUsable('no'));
+        $this->assertTrue($availability->remarkIsUsable('Bank maintenance till 6 PM'));
+        $this->assertSame('Bank maintenance till 6 PM', $availability->cleanRemark("  Bank   maintenance till 6 PM  "));
+    }
+
     public function test_bank_request_details_are_still_parsed(): void
     {
         $txn = new Transaction();
