@@ -24,7 +24,10 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "== entries not owned by www-data"
-            for d in storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache storage/framework; do find $d -maxdepth 2 ! -user www-data -printf '%TY-%Tm-%Td %TH:%TM %u:%g %m %p\n' 2>/dev/null | head -n 15; done
-            echo "== sudo available: $(sudo -n true 2>/dev/null && echo yes || echo no)"
-            echo "== current HTTP"; curl -s -o /dev/null -w "%{http_code}\n" https://www.merifactory.com/admin/login
+            echo "== fix ownership of storage and bootstrap/cache"
+            sudo -n chown -R www-data:www-data storage bootstrap/cache && echo chown ok
+            sudo -n find storage bootstrap/cache -type d -exec chmod ug+rwx {} + && echo dirs ok
+            sudo -n find storage bootstrap/cache -type f -exec chmod ug+rw {} + && echo files ok
+            echo "not www-data left: $(find storage bootstrap/cache ! -user www-data | wc -l)"
+            sleep 2
+            for u in https://www.merifactory.com/admin/login https://www.merifactory.com/api/wallet-history https://www.merifactory.com/; do curl -s -o /dev/null -w "$u %{http_code}\n" "$u"; done
