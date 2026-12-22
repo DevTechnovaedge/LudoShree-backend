@@ -24,6 +24,15 @@ git reset --hard "origin/$BRANCH"
 echo "==> Installing PHP dependencies"
 composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
+# Older builds let these runs pile up while holding wallet row locks; stop any
+# still running so they release their locks before migrations and new code.
+# Each deposit credit is one DB transaction, so a stopped run rolls back cleanly
+# and the next run re-checks the order.
+echo "==> Stopping running UPI sync runs"
+pkill -TERM -f "artisan upi:sync-pending-deposits" 2>/dev/null \
+  || sudo -n pkill -TERM -f "artisan upi:sync-pending-deposits" 2>/dev/null \
+  || true
+
 echo "==> Running migrations"
 php artisan migrate --force
 

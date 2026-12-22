@@ -27,6 +27,16 @@ class Wallet extends Model
                                     'win_and_game_total_amount'
                                 ];
 
+    /**
+     * wallet.transaction_id is VARCHAR in production. Comparing it to an
+     * integer makes MySQL skip idx_wallet_transaction_id and scan (and, for
+     * UPDATE, lock) every wallet row, which stalls every wallet write.
+     */
+    public function scopeWhereTransactionId($query, $transactionId)
+    {
+        return $query->where('transaction_id', $transactionId === null ? null : (string) $transactionId);
+    }
+
     public  function user(){
         return $this->belongsTo(User::class, 'user_id', 'id')
             ->withoutGlobalScopes()
