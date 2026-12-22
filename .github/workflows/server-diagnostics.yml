@@ -24,9 +24,14 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "== deployed"; git rev-parse --short HEAD
-            echo "== sync processes"; ps -eo etime,args | grep "[u]pi:sync-pending-deposits" | sed -E 's/(artisan [a-z:_-]+).*/\1/' | head -n 80
-            echo "count: $(ps -eo args | grep -c "[u]pi:sync-pending-deposits")"
-            echo "== load"; uptime; free -m | sed -n 2p
-            echo "== mysql"
-            php artisan tinker --execute='foreach (DB::select("SHOW GLOBAL STATUS WHERE Variable_name IN (\"Threads_running\",\"Threads_connected\")") as $r) echo $r->Variable_name."=".$r->Value."\n"; foreach (DB::select("SELECT time, LEFT(info,60) q FROM information_schema.processlist WHERE command <> \"Sleep\" ORDER BY time DESC LIMIT 8") as $r) echo $r->time."s ".preg_replace("/[0-9]{3,}/","#",(string)$r->q)."\n";' 2>&1 | tail -n 12
+            echo "before: $(ps -eo args | grep -c "[p]hp8.3 artisan upi:sync-pending-deposits")"
+            OLD=$(ps -eo pid,etimes,args | awk '$2 > 90 && /[p]hp8.3 artisan upi:sync-pending-deposits/ {print $1}')
+            echo "stopping $(echo $OLD | wc -w) runs started before the deploy"
+            [ -n "$OLD" ] && { kill -TERM $OLD 2>/dev/null || sudo -n kill -TERM $OLD 2>/dev/null; }
+            sleep 20
+            echo "after 20s: $(ps -eo args | grep -c "[p]hp8.3 artisan upi:sync-pending-deposits")"
+            sleep 70
+            echo "after 90s: $(ps -eo etime,args | grep "[p]hp8.3 artisan upi:sync-pending-deposits" | awk '{print $1}' | tr '\n' ' ')"
+            uptime; free -m | sed -n 2p
+            php artisan tinker --execute='foreach (DB::select("SHOW GLOBAL STATUS WHERE Variable_name IN (\"Threads_running\",\"Threads_connected\")") as $r) echo $r->Variable_name."=".$r->Value."\n"; foreach (DB::select("SELECT time, LEFT(info,40) q FROM information_schema.processlist WHERE command <> \"Sleep\" ORDER BY time DESC LIMIT 5") as $r) echo $r->time."s ".preg_replace("/[0-9]{3,}/","#",(string)$r->q)."\n";' 2>&1 | tail -n 8
+            tail -n 3000 storage/logs/laravel.log | grep "scheduled pending sync\"" | tail -n 3 | sed -E 's/^\[[^]]+\] //' | cut -c1-160
