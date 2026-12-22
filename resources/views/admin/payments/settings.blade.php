@@ -59,9 +59,25 @@
 
             <div class="pay-steps">
                 <div><b>1</b><span>Paste the key</span></div>
-                <div><b>2</b><span>Turn the method on</span></div>
+                <div><b>2</b><span>Turn on one or more methods</span></div>
                 <div><b>3</b><span>Pick the default</span></div>
                 <div><b>4</b><span>Save</span></div>
+            </div>
+
+            <div class="pay-preview">
+                <div class="pay-preview-head">
+                    <strong>Users choose from</strong>
+                    <span>The app shows every method that is On, in this order.</span>
+                </div>
+                <div class="pay-preview-list" id="pay-preview-list">
+                    @foreach($cards as $id => $card)
+                        <span class="pay-chip {{ in_array($id, $enabledNow, true) ? '' : 'pay-hidden' }}" data-preview="{{ $id }}">
+                            {{ $card['title'] }}
+                            <em class="{{ $defaultNow === $id ? '' : 'pay-hidden' }}">Default</em>
+                        </span>
+                    @endforeach
+                    <span class="pay-chip-empty {{ count($enabledNow) ? 'pay-hidden' : '' }}" id="pay-preview-empty">Turn on at least one method</span>
+                </div>
             </div>
 
             <div class="pay-grid">
@@ -194,6 +210,27 @@
         display: inline-flex; align-items: center; justify-content: center;
         font-size: 12px;
     }
+    .pay-preview {
+        background: #fff;
+        border: 1px solid #e4ebe6;
+        border-radius: 16px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .pay-preview-head strong { display: block; font-size: 14px; }
+    .pay-preview-head span { font-size: 12px; color: #5c6b64; }
+    .pay-preview-list { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: flex-end; }
+    .pay-chip {
+        background: #12352c; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+        display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pay-chip em { font-style: normal; font-size: 10px; background: #e0b51e; color: #12352c; border-radius: 999px; padding: 1px 7px; }
+    .pay-hidden { display: none !important; }
+    .pay-chip-empty { color: #9a6700; font-size: 13px; font-weight: 700; }
     .pay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .pay-card {
         background: #fff;
@@ -268,6 +305,25 @@
             card.classList.toggle('is-on', on);
             if (state) state.textContent = on ? 'On' : 'Off';
         });
+        syncPreview();
+    }
+    function syncPreview() {
+        var anyOn = false;
+        var checkedDefault = document.querySelector('.pay-card input[type=radio]:checked');
+        var defaultId = checkedDefault ? checkedDefault.value : '';
+        document.querySelectorAll('.pay-card').forEach(function (card) {
+            var id = card.getAttribute('data-gateway');
+            var box = card.querySelector('input[type=checkbox]');
+            var chip = document.querySelector('[data-preview="' + id + '"]');
+            if (!chip) return;
+            var on = box && box.checked;
+            anyOn = anyOn || on;
+            chip.classList.toggle('pay-hidden', !on);
+            var badge = chip.querySelector('em');
+            if (badge) badge.classList.toggle('pay-hidden', id !== defaultId);
+        });
+        var empty = document.getElementById('pay-preview-empty');
+        if (empty) empty.classList.toggle('pay-hidden', anyOn);
     }
     document.querySelectorAll('.pay-card input[type=checkbox]').forEach(function (input) {
         input.addEventListener('change', syncPayCards);
@@ -278,8 +334,8 @@
             var box = card ? card.querySelector('input[type=checkbox]') : null;
             if (box && !box.checked) {
                 box.checked = true;
-                syncPayCards();
             }
+            syncPayCards();
         });
     });
     var copyBtn = document.getElementById('copy-webhook');
