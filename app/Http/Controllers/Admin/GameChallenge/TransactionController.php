@@ -89,6 +89,7 @@ class TransactionController extends Controller
 
         if (request()->ajax()) :
             $stats = app(AdminDashboardStatsService::class);
+            $fees = app(\App\Services\WithdrawalFee::class);
             $data       =  $this->eloquentModel()->with('wallet')->latest();
 
             #
@@ -169,7 +170,21 @@ class TransactionController extends Controller
                     endif;
                     return $details;
                 })
-                ->addColumn('status_view', function ($row) {
+                ->addColumn('txn_fee_view', function ($row) use ($fees) {
+                    if ($row->transfer_type != 'withdrawal') {
+                        return '-';
+                    }
+
+                    return '₹ '.\App\Services\WithdrawalFee::money($fees->forTransaction($row)['fee']);
+                })
+                ->addColumn('final_amount_view', function ($row) use ($fees) {
+                    if ($row->transfer_type != 'withdrawal') {
+                        return '-';
+                    }
+
+                    return "<strong class='text-success'>₹ ".\App\Services\WithdrawalFee::money($fees->forTransaction($row)['final']).'</strong>';
+                })
+                ->addColumn('status_view', function ($row) use ($fees) {
                     $status_action_view         =   '';
 
                     # Withdrawal
@@ -184,7 +199,10 @@ class TransactionController extends Controller
                         // $transaction_id             =   $row->wallet->transaction_id;
                         $transaction_id = ($row->wallet) ? $row->wallet->transaction_id : null;
                         
-                        $status_action_view         =   "<button class='btn btn-success btn-sm transaction-action-btn' data-type='withdrawal' data-action='approve' data-transaction-id='$transaction_id' data-id='$row->id' $disabled>Approved</button>
+                        $payout                     =   $fees->forTransaction($row);
+                        $payout_attrs               =   "data-amount='".\App\Services\WithdrawalFee::money($payout['amount'])."' data-fee='".\App\Services\WithdrawalFee::money($payout['fee'])."' data-final='".\App\Services\WithdrawalFee::money($payout['final'])."'";
+
+                        $status_action_view         =   "<button class='btn btn-success btn-sm transaction-action-btn' data-type='withdrawal' data-action='approve' data-transaction-id='$transaction_id' data-id='$row->id' $payout_attrs $disabled>Approved</button>
                                                         <button class='btn btn-danger btn-sm transaction-action-btn' data-type='withdrawal' data-action='reject' data-transaction-id='$transaction_id' data-id='$row->id'>Rejected</button>";
                     endif;
                     # End Withdrawal
@@ -208,7 +226,7 @@ class TransactionController extends Controller
 
                     return $status_action_view == '' ? $row->status_view.$remark : $status_action_view;
                 })
-                ->rawColumns(['user_details', 'payment_info', 'amount', 'status_view', 'action'])
+                ->rawColumns(['user_details', 'payment_info', 'amount', 'final_amount_view', 'status_view', 'action'])
                 ->make(true);
         endif;
 

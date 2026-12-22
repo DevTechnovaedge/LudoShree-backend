@@ -218,6 +218,23 @@
                         <label for="without_kyc_withdrawal_limit">Limit without KYC (₹)</label>
                         <input type="number" min="0" step="any" class="form-control" id="without_kyc_withdrawal_limit" name="without_kyc_withdrawal_limit" value="{{ old('without_kyc_withdrawal_limit', $s->without_kyc_withdrawal_limit) }}">
                     </div>
+                    <div class="col-md-4 form-group">
+                        <label for="withdrawal_fee">Withdrawal fee per request (₹)</label>
+                        <input type="number" min="0" step="0.01" class="form-control" id="withdrawal_fee" name="withdrawal_fee" value="{{ old('withdrawal_fee', \App\Services\WithdrawalFee::money((float) ($s->withdrawal_fee ?? 0))) }}">
+                        <small class="text-muted" id="withdrawal-fee-example">User asks ₹100, you send ₹{{ \App\Services\WithdrawalFee::money(max(0, 100 - (float) ($s->withdrawal_fee ?? 0))) }}. Applies to new requests only. 0 means no fee.</small>
+                        <script>
+                            (function () {
+                                var input = document.getElementById('withdrawal_fee');
+                                var example = document.getElementById('withdrawal-fee-example');
+                                if (!input || !example) return;
+                                input.addEventListener('input', function () {
+                                    var fee = Math.max(0, parseFloat(input.value) || 0);
+                                    var send = Math.max(0, 100 - fee);
+                                    example.textContent = 'User asks ₹100, you send ₹' + (Number.isInteger(send) ? send : send.toFixed(2)) + '. Applies to new requests only. 0 means no fee.';
+                                });
+                            })();
+                        </script>
+                    </div>
                 </div>
             </div>
 

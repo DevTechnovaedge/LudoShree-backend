@@ -69,10 +69,30 @@ class SiteSettingController extends Controller
             return back()->withInput()->withErrors(['withdrawal_closed_remark' => 'Write the message users will see before turning withdrawals off. It must be 3 to 300 characters.']);
         }
 
+        if ($request->has('withdrawal_fee')) {
+            $request->validate([
+                'withdrawal_fee' => ['required', 'numeric', 'min:0', 'max:100000'],
+            ], [
+                'withdrawal_fee.required' => 'Enter the withdrawal fee. Use 0 for no fee.',
+                'withdrawal_fee.numeric' => 'The withdrawal fee must be a number.',
+                'withdrawal_fee.min' => 'The withdrawal fee cannot be negative.',
+            ]);
+            $fee = round((float) $request->input('withdrawal_fee'), 2);
+            $minimum = (float) $request->input('minimum_withdrawal_limit', $sitesetting->minimum_withdrawal_limit ?? 0);
+            if ($fee > 0 && $minimum > 0 && $fee >= $minimum) {
+                return back()->withInput()->withErrors(['withdrawal_fee' => 'The withdrawal fee must be less than the minimum withdrawal (₹'.\App\Services\WithdrawalFee::money($minimum).').']);
+            }
+        }
+
         // Deposit methods, their keys, the manual UPI ID and the QR image are
         // saved only on the Payment Methods page. Ignoring them here stops an
         // old open Settings tab from changing the default gateway or wiping keys.
         $update_array = $request->except(self::PAYMENT_FIELDS);
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'withdrawal_fee')) {
+            unset($update_array['withdrawal_fee']);
+        } elseif (array_key_exists('withdrawal_fee', $update_array)) {
+            $update_array['withdrawal_fee'] = round((float) $update_array['withdrawal_fee'], 2);
+        }
         if (! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'withdrawal_closed_remark')) {
             unset($update_array['withdrawal_closed_remark']);
         } elseif ($request->has('all_withdrawal_status')) {

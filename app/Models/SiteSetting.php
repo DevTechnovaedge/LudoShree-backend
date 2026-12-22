@@ -67,6 +67,7 @@ class SiteSetting extends Model
         'maximum_withdrawal_limit',
         'all_withdrawal_status',
         'withdrawal_closed_remark',
+        'withdrawal_fee',
         'all_refer_status',
         'ulta_ludo_status',
         'lk_room_code_validation',

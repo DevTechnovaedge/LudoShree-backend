@@ -7,11 +7,13 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\BuildsAdminTestDatabase;
 use Tests\TestCase;
 
 class PaymentSettingsAdminTest extends TestCase
 {
+    use BuildsAdminTestDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -93,155 +95,5 @@ class PaymentSettingsAdminTest extends TestCase
 
         Cache::flush();
         $this->assertNull(SiteSetting::first()->enabled_payment_gateways);
-    }
-
-    private function makeAdmin(): Administrator
-    {
-        return Administrator::query()->create([
-            'name' => 'Pay Admin',
-            'role_id' => 1,
-            'username' => 'payadmin',
-            'email' => 'pay-admin@example.com',
-            'mobile' => '9999999999',
-            'password' => 'secret',
-            'status' => 1,
-        ]);
-    }
-
-    private function prepareSchema(): void
-    {
-        $tables = [
-            'users' => function ($table) {
-                $table->id();
-                $table->string('uid')->nullable();
-                $table->string('name')->nullable();
-                $table->string('email')->nullable();
-                $table->string('mobile')->nullable();
-                $table->string('password')->nullable();
-                $table->string('profile')->nullable();
-                $table->string('fcm_device_token')->nullable();
-                $table->string('refer_code')->nullable();
-                $table->unsignedBigInteger('refer_by')->nullable();
-                $table->decimal('win_wallet_amount', 12, 2)->default(0);
-                $table->decimal('game_wallet_amount', 12, 2)->default(0);
-                $table->unsignedTinyInteger('status')->default(1);
-                $table->unsignedTinyInteger('is_mobile_verified')->default(1);
-                $table->unsignedTinyInteger('kyc_status')->default(0);
-                $table->unsignedTinyInteger('is_cashier')->default(0);
-                $table->timestamps();
-            },
-            'site_settings' => function ($table) {
-                $table->id();
-                $table->string('site_name')->nullable();
-                $table->text('theme')->nullable();
-                $table->text('app_details')->nullable();
-                $table->text('socialLinks')->nullable();
-                $table->string('logo')->nullable();
-                $table->string('fav_icon')->nullable();
-                $table->string('payment_gateway')->nullable();
-                $table->text('enabled_payment_gateways')->nullable();
-                $table->text('imbpay_api_token')->nullable();
-                $table->string('cashfree_api_key')->nullable();
-                $table->string('cashfree_api_secret')->nullable();
-                $table->string('rozarpay_api_key')->nullable();
-                $table->string('rozarpay_api_secret')->nullable();
-                $table->string('upigateway_api_key')->nullable();
-                $table->string('upi_id')->nullable();
-                $table->string('deposit_scanner_img')->nullable();
-                $table->decimal('minimum_deposit_amount', 12, 2)->nullable();
-                $table->decimal('maximum_deposit_amount', 12, 2)->nullable();
-                $table->timestamps();
-            },
-            'transactions' => function ($table) {
-                $table->id();
-                $table->string('txn_id')->nullable();
-                $table->unsignedBigInteger('user_id')->nullable();
-                $table->string('transfer_type')->nullable();
-                $table->decimal('amount', 12, 2)->default(0);
-                $table->decimal('total_balance', 12, 2)->nullable();
-                $table->string('payment_info')->nullable();
-                $table->unsignedTinyInteger('status')->default(0);
-                $table->timestamps();
-            },
-            'wallet' => function ($table) {
-                $table->id();
-                $table->unsignedBigInteger('user_id')->nullable();
-                $table->unsignedBigInteger('transaction_id')->nullable();
-                $table->string('type')->nullable();
-                $table->string('wallet_type')->nullable();
-                $table->decimal('amount', 12, 2)->default(0);
-                $table->decimal('total_balance', 12, 2)->nullable();
-                $table->decimal('win_and_game_total_amount', 12, 2)->nullable();
-                $table->string('remark')->nullable();
-                $table->unsignedTinyInteger('status')->default(0);
-                $table->timestamps();
-            },
-            'administrators' => function ($table) {
-                $table->id();
-                $table->string('name')->nullable();
-                $table->unsignedBigInteger('role_id')->nullable();
-                $table->string('username')->nullable();
-                $table->string('email')->nullable();
-                $table->string('mobile')->nullable();
-                $table->string('password')->nullable();
-                $table->unsignedTinyInteger('status')->default(1);
-                $table->timestamps();
-            },
-            'roles' => function ($table) {
-                $table->id();
-                $table->string('name')->nullable();
-            },
-            'modules' => function ($table) {
-                $table->id();
-                $table->string('module_name')->nullable();
-                $table->string('module_code')->nullable();
-                $table->unsignedTinyInteger('status')->default(1);
-            },
-            'role_rights' => function ($table) {
-                $table->id();
-                $table->unsignedBigInteger('role_id')->nullable();
-                $table->unsignedBigInteger('module_id')->nullable();
-                $table->unsignedTinyInteger('rr_create')->default(0);
-                $table->unsignedTinyInteger('rr_edit')->default(0);
-                $table->unsignedTinyInteger('rr_delete')->default(0);
-                $table->unsignedTinyInteger('rr_view')->default(0);
-            },
-            'game_challenges' => function ($table) {
-                $table->id();
-                $table->unsignedTinyInteger('status')->nullable();
-                $table->string('roomcode')->nullable();
-                $table->unsignedBigInteger('challenger_id')->nullable();
-                $table->unsignedBigInteger('opponent_id')->nullable();
-                $table->unsignedTinyInteger('challenger_status')->nullable();
-                $table->unsignedTinyInteger('opponent_status')->nullable();
-                $table->softDeletes();
-                $table->timestamps();
-            },
-            'commission_history' => function ($table) {
-                $table->id();
-                $table->unsignedBigInteger('user_id')->nullable();
-                $table->unsignedBigInteger('refer_by')->nullable();
-                $table->decimal('refer_commission_amount', 12, 2)->default(0);
-                $table->timestamps();
-            },
-        ];
-
-        foreach ($tables as $name => $definition) {
-            Schema::dropIfExists($name);
-            Schema::create($name, $definition);
-        }
-
-        DB::table('site_settings')->insert([
-            'id' => 1,
-            'site_name' => 'Ludo Shree',
-            'payment_gateway' => 'manually',
-            'minimum_deposit_amount' => 1,
-            'maximum_deposit_amount' => 10000,
-        ]);
-        DB::table('roles')->insert(['id' => 1, 'name' => 'Super Admin']);
-        DB::table('modules')->insert(['id' => 1, 'module_name' => 'Site Settings', 'module_code' => 'site_settings', 'status' => 1]);
-        DB::table('role_rights')->insert([
-            'role_id' => 1, 'module_id' => 1, 'rr_create' => 1, 'rr_edit' => 1, 'rr_delete' => 1, 'rr_view' => 1,
-        ]);
     }
 }

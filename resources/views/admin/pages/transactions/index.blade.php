@@ -13,6 +13,7 @@
 @endsection
 
 @section('content')
+@php $showsWithdrawalFee = in_array(request()->filter, ['pending-withdrawals', 'withdrawals']); @endphp
 
 <!-- Main content -->
 <section class="content">
@@ -40,7 +41,10 @@
 						@endif
 
 						@if(in_array(request()->filter, ['pending-withdrawals', 'withdrawals']))
-							@php $withdrawalAvailability = app(\App\Services\WithdrawalAvailability::class); @endphp
+							@php
+								$withdrawalAvailability = app(\App\Services\WithdrawalAvailability::class);
+								$currentWithdrawalFee = app(\App\Services\WithdrawalFee::class)->current();
+							@endphp
 							@if($errors->any())
 								<div class="alert alert-danger">{{ $errors->first() }}</div>
 							@endif
@@ -57,6 +61,11 @@
 											@endif
 										</small>
 									</div>
+								</div>
+								<div class="wd-fee">
+									<span>Withdrawal fee</span>
+									<strong>₹ {{ \App\Services\WithdrawalFee::money($currentWithdrawalFee) }}</strong>
+									<small>per new request · <a href="{{ url('admin/sitesettings') }}">change in Settings</a></small>
 								</div>
 								@can('permissions', [$shared_data->permission_key, 'edit'])
 									@if($withdrawalAvailability->isOpen())
@@ -91,6 +100,10 @@
 								.wd-intake-form { display: flex; gap: 8px; flex: 1 1 420px; justify-content: flex-end; }
 								.wd-intake-form input { max-width: 420px; }
 								.wd-intake-form button { white-space: nowrap; }
+								.wd-fee { display: flex; flex-direction: column; align-items: flex-start; background: #fff; border: 1px solid #d7eadf; border-radius: 10px; padding: 6px 12px; line-height: 1.2; }
+								.wd-fee span { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #5c6b64; }
+								.wd-fee strong { font-size: 18px; color: #12352c; }
+								.wd-fee small { color: #5c6b64; }
 							</style>
 							<script>
 								function requireWithdrawalMessage(form) {
@@ -118,6 +131,10 @@
 												<th>TxnID</th>
 												<th>Payment Info</th>
 												<th>Amount</th>
+												@if($showsWithdrawalFee)
+												<th>TxnFee</th>
+												<th>Final (send)</th>
+												@endif
 												<th>Type</th>
 												<th>Date</th>
 												@if(request()->filter == 'pending-withdrawals')
@@ -204,6 +221,20 @@
 					data: 'amount',
 					name: 'amount'
 				},
+				@if($showsWithdrawalFee)
+				{
+					data: 'txn_fee_view',
+					name: 'txn_fee_view',
+					orderable: false,
+					searchable: false
+				},
+				{
+					data: 'final_amount_view',
+					name: 'final_amount_view',
+					orderable: false,
+					searchable: false
+				},
+				@endif
 				{
 					data: 'transfer_type',
 					name: 'transfer_type'
@@ -234,6 +265,11 @@
 		var resSwalText = "";
 		var resSwalIcon = "";
 		var isRemarkEnable = false;
+		var confirmText = "You won't be able to revert this!";
+		var payoutFinal = $(this).data('final');
+		if (type == 'withdrawal' && action == 'approve' && payoutFinal !== undefined) {
+			confirmText = "Send ₹" + payoutFinal + " to the user (₹" + $(this).data('amount') + " request − ₹" + $(this).data('fee') + " fee). You won't be able to revert this!";
+		}
 
 		switch (type) {
 			case 'withdrawal':
@@ -281,7 +317,8 @@
 			resSwalTitle: resSwalTitle,
 			resSwalText: resSwalText,
 			resSwalIcon: resSwalIcon,
-			isRemarkEnable: isRemarkEnable
+			isRemarkEnable: isRemarkEnable,
+			confirmText: confirmText
 		})
 	})
 
@@ -294,12 +331,13 @@
 		resSwalTitle,
 		resSwalText,
 		resSwalIcon,
-		isRemarkEnable
+		isRemarkEnable,
+		confirmText
 	}) {
 
 		Swal.fire({
 			title: 'Are you sure?',
-			text: "You won't be able to revert this!",
+			text: confirmText || "You won't be able to revert this!",
 			icon: 'warning',
 			showCancelButton: true,
 			showConfirmButton: true,

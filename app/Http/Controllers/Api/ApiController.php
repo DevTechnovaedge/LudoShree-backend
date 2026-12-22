@@ -171,6 +171,14 @@ class ApiController extends Controller
                 $amt,
                 $transaction->txn_id ?? (string) $transaction->id
             );
+            $payout = app(\App\Services\WithdrawalFee::class)->forTransaction($transaction);
+            if ($payout['fee'] > 0) {
+                $body .= sprintf(
+                    ' — send ₹%s (fee ₹%s)',
+                    \App\Services\WithdrawalFee::money($payout['final']),
+                    \App\Services\WithdrawalFee::money($payout['fee'])
+                );
+            }
 
             $ids = [];
 
@@ -2709,6 +2717,15 @@ class ApiController extends Controller
             endif;
             # End Validation
 
+            $withdrawalFee = app(\App\Services\WithdrawalFee::class)->breakdown((float) $amount);
+            if ($withdrawalFee['final'] < 1) :
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Amount must be more than the ₹'.\App\Services\WithdrawalFee::money($withdrawalFee['fee']).' withdrawal fee.',
+                    'withdrawal_fee' => $withdrawalFee['fee'],
+                ]);
+            endif;
+
             #
             $total_balance                =  $user->win_wallet_amount - $amount;
             #
@@ -2748,7 +2765,7 @@ class ApiController extends Controller
 
         # End Init
 
-        $transaction = Transaction::create([
+        $transactionRow = [
             'txn_id'                     => $txn_id,
             'transfer_type'             => $transfer_type,
             'amount'                    => $amount,
@@ -2756,7 +2773,12 @@ class ApiController extends Controller
             'payment_info'              => $payment_info,
             'user_id'                   => auth('api')->user()->id,
             'status'                    => $status
-        ]);
+        ];
+        if ($transfer_type == 'withdrawal' && app(\App\Services\WithdrawalFee::class)->transactionsStoreFee()) :
+            $transactionRow['txn_fee'] = $withdrawalFee['fee'];
+            $transactionRow['final_amount'] = $withdrawalFee['final'];
+        endif;
+        $transaction = Transaction::create($transactionRow);
 
         $user               =   User::find($user->id);
 
@@ -2783,6 +2805,11 @@ class ApiController extends Controller
             $user->refresh();
 
             $message = "Withdrawal amount will be reflected within 10-15 mins";
+            if ($withdrawalFee['fee'] > 0) :
+                $message = 'Withdrawal requested. ₹'.\App\Services\WithdrawalFee::money($withdrawalFee['fee'])
+                    .' fee applies, you will receive ₹'.\App\Services\WithdrawalFee::money($withdrawalFee['final'])
+                    .' within 10-15 mins.';
+            endif;
 
             safe_notify(
                 $user->fcm_device_token,
@@ -3707,7 +3734,8 @@ class ApiController extends Controller
             'wallet_history' => $wallet_history,
             'upi' => $upi,
             'bank_details' => $bank_details,
-            'user' => new UserResource($this->user())
+            'user' => new UserResource($this->user()),
+            'withdrawal_fee' => app(\App\Services\WithdrawalFee::class)->current(),
         ] + app(\App\Services\WithdrawalAvailability::class)->appPayload();
 
         return response()->json($arr);
@@ -3921,11 +3949,16 @@ class ApiController extends Controller
 
         $records = $query->paginate(20);
 
-        $data = $records->getCollection()->map(function ($t) {
+        $fees = app(\App\Services\WithdrawalFee::class);
+        $data = $records->getCollection()->map(function ($t) use ($fees) {
+            $payout = $fees->forTransaction($t);
+
             return [
                 'id'              => $t->id,
                 'txn_id'          => $t->txn_id,
                 'amount'          => (float) $t->amount,
+                'txn_fee'         => $payout['fee'],
+                'final_amount'    => $payout['final'],
                 'remark'          => $t->remark,
                 'status'          => (int) $t->status,
                 'status_label'    => $t->status_label,

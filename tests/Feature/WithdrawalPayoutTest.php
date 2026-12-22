@@ -209,6 +209,134 @@ class WithdrawalPayoutTest extends TestCase
         $this->assertNull($details['upi_id']);
     }
 
+    public function test_withdrawal_fee_is_stored_and_the_user_is_told_what_they_receive(): void
+    {
+        $this->setFee(10);
+        $user = $this->user(500);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))
+            ->assertOk()
+            ->assertJson([
+                'status' => true,
+                'message' => 'Withdrawal requested. ₹10 fee applies, you will receive ₹190 within 10-15 mins.',
+            ]);
+
+        $txn = DB::table('transactions')->where('transfer_type', 'withdrawal')->first();
+        $this->assertEquals(200, (float) $txn->amount);
+        $this->assertEquals(10, (float) $txn->txn_fee);
+        $this->assertEquals(190, (float) $txn->final_amount);
+        $this->assertEquals(300, (float) DB::table('users')->where('id', $user->id)->value('win_wallet_amount'));
+        $this->assertEquals(200, (float) DB::table('wallet')->where('transaction_id', $txn->id)->value('amount'));
+
+        $this->actingAs($user, 'api')->getJson('/api/financial/list', ['Api-Key' => 'withdraw-test-key'])
+            ->assertOk()
+            ->assertJsonPath('withdrawal_fee', 10);
+    }
+
+    public function test_changing_the_fee_later_does_not_change_an_existing_request(): void
+    {
+        $this->setFee(10);
+        $user = $this->user(500);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))->assertJson(['status' => true]);
+
+        $this->setFee(25);
+
+        $txn = Transaction::query()->where('transfer_type', 'withdrawal')->firstOrFail();
+        $payout = app(\App\Services\WithdrawalFee::class)->forTransaction($txn);
+        $this->assertSame(['amount' => 200.0, 'fee' => 10.0, 'final' => 190.0], $payout);
+    }
+
+    public function test_requests_from_before_the_fee_pay_out_in_full(): void
+    {
+        $this->setFee(10);
+
+        $old = new Transaction();
+        $old->amount = 500;
+        $old->txn_fee = null;
+        $old->final_amount = 0;
+
+        $this->assertSame(
+            ['amount' => 500.0, 'fee' => 0.0, 'final' => 500.0],
+            app(\App\Services\WithdrawalFee::class)->forTransaction($old)
+        );
+    }
+
+    public function test_amount_must_be_more_than_the_fee(): void
+    {
+        $this->setFee(10);
+        DB::table('site_settings')->update(['minimum_withdrawal_limit' => 0]);
+        Cache::flush();
+        $user = $this->user(500);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+
+        $this->withdraw($user, 10, $this->saved($user, 'upi'))
+            ->assertOk()
+            ->assertJson(['status' => false, 'message' => 'Amount must be more than the ₹10 withdrawal fee.']);
+
+        $this->assertSame(0, DB::table('transactions')->count());
+        $this->assertEquals(500, (float) DB::table('users')->where('id', $user->id)->value('win_wallet_amount'));
+    }
+
+    public function test_cashier_sees_the_payout_and_a_reject_refunds_the_full_amount(): void
+    {
+        $this->setFee(10);
+        $user = $this->user(500);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))->assertJson(['status' => true]);
+        $txnId = (int) DB::table('transactions')->value('id');
+
+        $cashier = $this->user();
+        DB::table('users')->where('id', $cashier->id)->update(['is_cashier' => 1]);
+        $cashier->refresh();
+
+        $this->actingAs($cashier, 'api')->getJson('/api/cashier/withdrawals?status=pending', ['Api-Key' => 'withdraw-test-key'])
+            ->assertOk()
+            ->assertJsonPath('data.0.amount', 200)
+            ->assertJsonPath('data.0.txn_fee', 10)
+            ->assertJsonPath('data.0.final_amount', 190);
+
+        $this->actingAs($cashier, 'api')->postJson('/api/cashier/withdrawal-action', [
+            'id' => $txnId,
+            'actionType' => 'reject',
+            'remark' => 'Wrong UPI',
+        ], ['Api-Key' => 'withdraw-test-key'])->assertOk()->assertJson(['status' => true]);
+
+        $this->assertEquals(500, (float) DB::table('users')->where('id', $user->id)->value('win_wallet_amount'));
+    }
+
+    public function test_no_fee_keeps_the_old_message_and_full_payout(): void
+    {
+        $this->setFee(0);
+        $user = $this->user(500);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))
+            ->assertJson(['status' => true, 'message' => 'Withdrawal amount will be reflected within 10-15 mins']);
+
+        $txn = DB::table('transactions')->first();
+        $this->assertEquals(0, (float) $txn->txn_fee);
+        $this->assertEquals(200, (float) $txn->final_amount);
+    }
+
+    private function setFee(float $fee): void
+    {
+        if (! Schema::hasColumn('site_settings', 'withdrawal_fee')) {
+            Schema::table('site_settings', function ($table) {
+                $table->decimal('withdrawal_fee', 12, 2)->default(0);
+            });
+        }
+        if (! Schema::hasColumn('transactions', 'txn_fee')) {
+            Schema::table('transactions', function ($table) {
+                $table->decimal('txn_fee', 12, 2)->nullable();
+                $table->decimal('final_amount', 12, 2)->nullable();
+            });
+        }
+        DB::table('site_settings')->update(['withdrawal_fee' => $fee]);
+        Cache::flush();
+    }
+
     private function save(User $user, array $body)
     {
         return $this->actingAs($user, 'api')->postJson('/api/financial/store', $body + ['id' => $user->id], [
