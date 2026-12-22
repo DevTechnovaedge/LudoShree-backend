@@ -24,9 +24,11 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "== before"; ls -la storage/logs | awk '{print $5, $9}'; df -h / | tail -n 1
-            echo "log channel: $(php artisan tinker --execute='echo config("logging.default");' 2>/dev/null | tail -n 1)"
-            echo "processes holding laravel.log: $(command -v lsof >/dev/null && lsof -t storage/logs/laravel.log 2>/dev/null | wc -l || echo n/a)"
-            echo "== clearing laravel.log"
-            : > storage/logs/laravel.log
-            echo "== after"; ls -la storage/logs | awk '{print $5, $9}'; df -h / | tail -n 1
+            echo "deployed: $(git rev-parse --short HEAD)"
+            echo "stack channel: $(php artisan tinker --execute='echo config("logging.channels.stack.channels.0")." max=".config("logging.channels.sized.with.maxBytes");' 2>/dev/null | tail -n 1)"
+            php artisan tinker --execute='Illuminate\Support\Facades\Log::info("[diag] log size check");' >/dev/null 2>&1
+            sleep 2
+            ls -la storage/logs | awk '{print $5, $9}'
+            df -h / | tail -n 1
+            uptime
+            echo "sync processes: $(ps -eo args | grep -c "[p]hp8.3 artisan upi:sync-pending-deposits")"
