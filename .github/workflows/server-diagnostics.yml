@@ -24,20 +24,11 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            mask() { sed -E 's/[0-9]{3,}/#/g' | cut -c1-200; }
-            echo "== wallet indexes"
-            php artisan tinker --execute='foreach (DB::select("SHOW INDEX FROM wallet") as $r) echo $r->Key_name." (".$r->Column_name.")\n";' 2>&1 | tail -n 20
-            echo "== transactions indexes"
-            php artisan tinker --execute='foreach (DB::select("SHOW INDEX FROM transactions") as $r) echo $r->Key_name." (".$r->Column_name.")\n";' 2>&1 | tail -n 20
-            echo "== migrations status (admin search indexes)"
-            php artisan tinker --execute='echo json_encode(DB::table("migrations")->where("migration","like","%admin_search_indexes%")->pluck("migration"));' 2>&1 | tail -n 1
-            echo "== explain wallet update"
-            php artisan tinker --execute='foreach (DB::select("EXPLAIN UPDATE wallet SET status = status WHERE transaction_id = 1") as $r) echo json_encode($r)."\n";' 2>&1 | tail -n 3
-            echo "== pending UPI deposits in last 36h"
-            php artisan tinker --execute='echo DB::table("transactions")->where("transfer_type","deposit")->where("status",0)->where("created_at",">=",now()->subHours(36))->count();' 2>&1 | tail -n 1
-            echo
-            echo "== sync-pending-deposits processes"; ps -eo args | grep -c "[u]pi:sync-pending-deposits"
-            echo "== lock waits (masked)"
-            php artisan tinker --execute='foreach (DB::select("SELECT r.trx_wait_started w, LEFT(r.trx_query,90) waiting, LEFT(b.trx_query,90) blocking, b.trx_started bs FROM performance_schema.data_lock_waits x JOIN information_schema.innodb_trx r ON r.trx_id = x.REQUESTING_ENGINE_TRANSACTION_ID JOIN information_schema.innodb_trx b ON b.trx_id = x.BLOCKING_ENGINE_TRANSACTION_ID LIMIT 15") as $r) echo $r->w." | W: ".$r->waiting." | B: ".($r->blocking ?? "(idle in trx since ".$r->bs.")")."\n";' 2>&1 | mask | tail -n 15
-            echo "== longest open transactions"
-            php artisan tinker --execute='foreach (DB::select("SELECT trx_started s, trx_rows_locked l, trx_state st, LEFT(trx_query,80) q FROM information_schema.innodb_trx ORDER BY trx_started LIMIT 10") as $r) echo $r->s." locked=".$r->l." ".$r->st." | ".$r->q."\n";' 2>&1 | mask | tail -n 10
+            echo "== wallet columns"
+            php artisan tinker --execute='foreach (DB::select("SHOW COLUMNS FROM wallet") as $r) echo $r->Field." ".$r->Type."\n";' 2>&1 | tail -n 40
+            echo "== transactions columns"
+            php artisan tinker --execute='foreach (DB::select("SHOW COLUMNS FROM transactions") as $r) echo $r->Field." ".$r->Type."\n";' 2>&1 | tail -n 40
+            echo "== explain with string id"
+            php artisan tinker --execute='foreach (DB::select("EXPLAIN UPDATE wallet SET status = status WHERE transaction_id = ?", ["1"]) as $r) echo $r->type." key=".$r->key." rows=".$r->rows."\n"; foreach (DB::select("EXPLAIN UPDATE wallet SET status = status WHERE transaction_id = ?", [1]) as $r) echo "int: ".$r->type." key=".$r->key." rows=".$r->rows."\n";' 2>&1 | tail -n 3
+            echo "== sync processes"; ps -eo args | grep -c "[u]pi:sync-pending-deposits"
+            echo "== schedule mutex files"; ls storage/framework/schedule-* 2>/dev/null | wc -l; ls storage/framework/cache/data 2>/dev/null | head -n 2
