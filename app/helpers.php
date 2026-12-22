@@ -410,7 +410,13 @@ if (!function_exists('crul')) {
 if (!function_exists('site_setting')) {
   function site_setting()
   {
-    return Cache::remember('site_setting', 300, fn () => SiteSetting::first());
+    // A cache write failure (for example wrong storage ownership) must not
+    // take the whole site down; fall back to reading the row directly.
+    try {
+      return Cache::remember('site_setting', 300, fn () => SiteSetting::first());
+    } catch (\Throwable $e) {
+      return SiteSetting::first();
+    }
   }
 }
 

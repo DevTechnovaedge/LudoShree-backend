@@ -48,6 +48,19 @@ php artisan logs:prune --clear-oversized || true
 
 echo "==> Fixing storage permissions"
 chmod -R ug+rwx storage bootstrap/cache || true
+# Artisan runs above as the deploy user. Any cache, session, view or log file
+# it creates is owned by that user, and the web server (www-data) then gets
+# "Permission denied" writing the cache, which returns 500 on every page.
+WEB_USER="${WEB_USER:-www-data}"
+if id "$WEB_USER" >/dev/null 2>&1 && [ "$(id -un)" != "$WEB_USER" ]; then
+  if chown -R "$WEB_USER:$WEB_USER" storage bootstrap/cache 2>/dev/null \
+    || sudo -n chown -R "$WEB_USER:$WEB_USER" storage bootstrap/cache 2>/dev/null; then
+    echo "    storage and bootstrap/cache owned by $WEB_USER"
+  else
+    echo "    WARNING: could not give storage to $WEB_USER; run:"
+    echo "      sudo chown -R $WEB_USER:$WEB_USER storage bootstrap/cache"
+  fi
+fi
 
 echo "==> King WebSocket daemon (king:listen)"
 if command -v supervisorctl >/dev/null 2>&1; then
