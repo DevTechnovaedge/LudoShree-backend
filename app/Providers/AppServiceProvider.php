@@ -6,7 +6,6 @@ use App\Http\Resources\NotificationResource;
 use App\Models\GameChallenge\GameChallenge;
 use App\Models\GameChallenge\Transaction;
 use App\Models\GameChallenge\Wallet;
-use App\Models\SiteSetting;
 use App\Models\User;
 use App\Observers\GameChallengeObserver;
 use App\Observers\TransactionObserver;
@@ -43,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
         });
         #
 
-        $sitesetting_details            =   SiteSetting::first();
+        $sitesetting_details            =   site_setting();
 
         view()->composer('*', function ($view) {
             $permissions                    =   get_permissions();

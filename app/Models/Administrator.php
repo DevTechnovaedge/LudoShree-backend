@@ -36,7 +36,21 @@ class Administrator extends Authenticatable
             return $this->status == 1 ? '<span class="btn btn-success btn-sm">Active</span>' : '<span class="btn btn-danger btn-sm">Deactive</span>';
     }
 
+    /**
+     * Every @can in the sidebar and every gated DataTables cell reads this, so
+     * it is loaded once per request and role instead of once per check.
+     */
     public function getPermissionsAttribute(){
+        $key = 'admin_permissions_'.(int) $this->role_id;
+        $attributes = request()->attributes;
+        if (! $attributes->has($key)) {
+            $attributes->set($key, $this->loadPermissions());
+        }
+
+        return $attributes->get($key);
+    }
+
+    private function loadPermissions(){
         return  Module::select('modules.module_name', 'modules.module_code',
                             'role_rights.rr_create', 'role_rights.rr_edit', 'role_rights.rr_delete', 'role_rights.rr_view',
                             'role_rights.role_id', 'role_rights.module_id')

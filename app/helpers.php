@@ -320,6 +320,11 @@ if (!function_exists('get_permissions')) {
     $permissions = array();
     if (Auth::guard('admin')->check()) {
       $role_id = ($role_id) ? $role_id : Auth::guard('admin')->user()->role_id;
+      // Runs for every view the request renders; load once per request and role.
+      $memo_key = 'admin_module_permissions_' . (int) $role_id;
+      if (request()->attributes->has($memo_key)) {
+        return request()->attributes->get($memo_key);
+      }
       $permission_data = Module::select('module_code', 'rr_create', 'rr_edit', 'rr_delete', 'rr_view', 'status')
         ->leftJoin('role_rights', function ($join) use ($role_id) {
           $join->on('role_rights.module_id', '=', 'modules.id');
@@ -333,6 +338,7 @@ if (!function_exists('get_permissions')) {
           $permissions[$row->module_code] = $row;
         }
       }
+      request()->attributes->set($memo_key, $permissions);
     }
     return $permissions;
   }

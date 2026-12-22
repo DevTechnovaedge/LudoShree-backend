@@ -710,10 +710,35 @@
       });
     }
 
-    function refreshAdminGameScreens() {
+    // Busy hours fire many game events a second; coalesce them so each open
+    // tab refreshes at most once every few seconds, and never while hidden.
+    var adminGameRefreshGapMs = 3000;
+    var adminGameLastRefresh = 0;
+    var adminGameRefreshTimer = null;
+
+    function refreshAdminGameScreensNow() {
+      adminGameRefreshTimer = null;
+      if (document.hidden) {
+        return;
+      }
+      adminGameLastRefresh = Date.now();
       refreshAdminGameCounts();
       reloadAdminGameTable();
     }
+
+    function refreshAdminGameScreens() {
+      if (adminGameRefreshTimer || document.hidden) {
+        return;
+      }
+      var wait = Math.max(0, adminGameLastRefresh + adminGameRefreshGapMs - Date.now());
+      adminGameRefreshTimer = setTimeout(refreshAdminGameScreensNow, wait);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        refreshAdminGameScreens();
+      }
+    });
 
 // Pusher
     document.addEventListener('DOMContentLoaded', () => {
@@ -738,7 +763,7 @@
         console.log('Live game channel unavailable');
       }
 
-      setInterval(refreshAdminGameScreens, 8000);
+      setInterval(refreshAdminGameScreens, 10000);
     });
     // End Pusher
     

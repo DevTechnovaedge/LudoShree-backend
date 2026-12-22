@@ -7,6 +7,7 @@
 </style>
 @endpush
 
+@php($lobbyCounts = app(\App\Services\AdminLobbyCounts::class))
 <aside class="main-sidebar">
     <!-- Brand Logo -->
     <a href="{{ url('admin') }}" class="nav-link bg-theme w-100" style=" display: flex; align-items: center;">
@@ -118,7 +119,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Pending Challenge
-                                    <small class="js-game-lobby-count" data-count="pending_challenges">( {{ site_setting()->pending_challenges_count }} )</small>
+                                    <small class="js-game-lobby-count" data-count="pending_challenges">( {{ $lobbyCounts->get('pending_challenges') }} )</small>
                                 </p>
                             </a>
                         </li>
@@ -129,7 +130,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Live Challenge
-                                    <small class="js-game-lobby-count" data-count="live_challenges">( {{ site_setting()->live_challenges_count }} )</small>
+                                    <small class="js-game-lobby-count" data-count="live_challenges">( {{ $lobbyCounts->get('live_challenges') }} )</small>
                                 </p>
                             </a>
                         </li>
@@ -140,7 +141,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Complete Challenge
-                                    <small class="js-game-lobby-count" data-count="complete_challenges">( {{ site_setting()->complete_challenges_count }} )</small>
+                                    <small class="js-game-lobby-count" data-count="complete_challenges">( {{ $lobbyCounts->get('complete_challenges') }} )</small>
                                 </p>
                             </a>
                         </li>
@@ -151,7 +152,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Uncomplete Challenge
-                                    <small class="js-game-lobby-count" data-count="uncomplete_challenges">( {{ site_setting()->uncomplete_challenges_count }} )</small>
+                                    <small class="js-game-lobby-count" data-count="uncomplete_challenges">( {{ $lobbyCounts->get('uncomplete_challenges') }} )</small>
                                 </p>
                             </a>
                         </li>
@@ -178,7 +179,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Uncomplete Game
-                                    <small class="js-game-lobby-count" data-count="uncomplete_games">( {{ site_setting()->uncomplete_games_count }} )</small>
+                                    <small class="js-game-lobby-count" data-count="uncomplete_games">( {{ $lobbyCounts->get('uncomplete_games') }} )</small>
                                 </p>
                             </a>
                         </li>
@@ -189,7 +190,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Uncomplete Cancel Game
-                                    <small class="js-game-lobby-count" data-count="uncomplete_cancel_games">({{ site_setting()->cancel_challenges_count }})</small>
+                                    <small class="js-game-lobby-count" data-count="uncomplete_cancel_games">({{ $lobbyCounts->get('uncomplete_cancel_games') }})</small>
                                 </p>
                             </a>
                         </li>
@@ -200,7 +201,7 @@
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>
                                     Dispute Game
-                                    <small class="js-game-lobby-count" data-count="dispute_games">( {{ site_setting()->dispute_games_count }} )</small>
+                                    <small class="js-game-lobby-count" data-count="dispute_games">( {{ $lobbyCounts->get('dispute_games') }} )</small>
                                 </p>
                             </a>
                         </li>

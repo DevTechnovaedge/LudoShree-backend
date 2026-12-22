@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\GameChallenge;
 
 use App\Http\Controllers\Controller;
 use App\Services\AdminDashboardStatsService;
+use App\Services\AdminLobbyCounts;
 use App\Models\GameChallenge\GameChallenge;
 use App\Models\GameChallenge\Wallet;
 use App\Models\User;
@@ -340,6 +341,7 @@ class GameChallengeController extends Controller
             'dispute_games' => ['dispute_games'],
         ];
 
+        $all = app(AdminLobbyCounts::class)->all();
         $counts = [];
         foreach ($definitions as $filter => $permissions) {
             $allowed = false;
@@ -353,57 +355,13 @@ class GameChallengeController extends Controller
                 continue;
             }
 
-            $counts[$filter] = $this->lobbyCountQuery($filter)->count();
+            $counts[$filter] = $all[$filter] ?? 0;
         }
 
         return response()->json([
             'status' => true,
             'counts' => $counts,
         ]);
-    }
-
-    private function lobbyCountQuery(string $filter)
-    {
-        $data = GameChallenge::query();
-
-        switch ($filter) {
-            case 'pending_challenges':
-                $data->where(function ($query) {
-                    $query->whereStatus(3)
-                        ->where('challenger_status', '!=', 3)
-                        ->where('opponent_status', '!=', 3)
-                        ->orWhere(function ($sub_query) {
-                            $sub_query->whereNull('roomcode');
-                            $sub_query->where('status', '!=', 2);
-                            $sub_query->where('status', '!=', 3);
-                            $sub_query->where('status', '!=', 7);
-                            $sub_query->where('status', '!=', 8);
-                        });
-                });
-                break;
-            case 'live_challenges':
-                $data->whereNotNull('roomcode')->whereStatus(1);
-                break;
-            case 'uncomplete_challenges':
-                $data->where(function ($query) {
-                    $query->whereStatus(3)->orWhere('status', 6)->orWhere('status', 7)->orWhere('status', 8);
-                });
-                break;
-            case 'uncomplete_games':
-                $data->whereStatus(8);
-                break;
-            case 'uncomplete_cancel_games':
-                $data->whereStatus(2);
-                break;
-            case 'complete_challenges':
-                $data->whereStatus(4);
-                break;
-            case 'dispute_games':
-                $data->whereStatus(5);
-                break;
-        }
-
-        return $data;
     }
 
     # update_game_challenge_result
