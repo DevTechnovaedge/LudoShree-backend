@@ -83,6 +83,10 @@ class Kernel extends ConsoleKernel
             ->everyMinute()
             ->withoutOverlapping(4);
 
+        $schedule->command('logs:prune')
+            ->hourly()
+            ->withoutOverlapping(10);
+
     }
 
     /**

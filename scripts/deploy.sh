@@ -43,6 +43,9 @@ php artisan config:cache
 php artisan route:cache || php artisan route:clear
 php artisan view:cache || true
 
+echo "==> Log size limit"
+php artisan logs:prune --clear-oversized || true
+
 echo "==> Fixing storage permissions"
 chmod -R ug+rwx storage bootstrap/cache || true
 

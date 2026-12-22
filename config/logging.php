@@ -54,15 +54,33 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single'],
+            'channels' => ['sized'],
             'ignore_exceptions' => false,
         ],
 
-        'single' => [
-            'driver' => 'single',
-            'path' => storage_path('logs/laravel.log'),
+        // Default channel: laravel.log rotates at 20 MB and keeps 5 old copies
+        // (about 120 MB at most), so logs cannot fill the disk or slow the app.
+        'sized' => [
+            'driver' => 'monolog',
+            'handler' => \App\Logging\SizeRotatingFileHandler::class,
+            'with' => [
+                'path' => storage_path('logs/laravel.log'),
+                'maxBytes' => (int) env('LOG_MAX_BYTES', 20 * 1024 * 1024),
+                'keepFiles' => (int) env('LOG_KEEP_FILES', 5),
+            ],
             'level' => env('LOG_LEVEL', 'debug'),
-            'replace_placeholders' => true,
+        ],
+
+        // Same size cap as the default channel, for servers whose .env still says LOG_CHANNEL=single.
+        'single' => [
+            'driver' => 'monolog',
+            'handler' => \App\Logging\SizeRotatingFileHandler::class,
+            'with' => [
+                'path' => storage_path('logs/laravel.log'),
+                'maxBytes' => (int) env('LOG_MAX_BYTES', 20 * 1024 * 1024),
+                'keepFiles' => (int) env('LOG_KEEP_FILES', 5),
+            ],
+            'level' => env('LOG_LEVEL', 'debug'),
         ],
 
         'daily' => [
