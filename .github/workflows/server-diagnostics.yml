@@ -24,14 +24,7 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "== cache tree ownership"
-            ls -ld storage/framework/cache storage/framework/cache/data
-            find storage/framework/cache/data -maxdepth 1 -type d -printf '%u:%g %m %f\n' 2>/dev/null | awk '{print $1, $2}' | sort | uniq -c
-            find storage/framework/cache/data -type f -printf '%u:%g %m\n' 2>/dev/null | sort | uniq -c
-            echo "data dir e0: "; ls -ld storage/framework/cache/data/e0 2>&1; ls -l storage/framework/cache/data/e0/dae079ed1d946d5f8ca86e6545320f00f732a8f46 2>&1
-            echo "== other storage owners"
-            for d in storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; do find $d -maxdepth 1 -printf '%u:%g\n' | sort | uniq -c | sed "s#^#$d #"; done
-            echo "== who runs php / web"
-            ps -eo user,comm | grep -E "php-fpm|apache2|httpd|nginx" | sort | uniq -c
-            echo "ssh user: $(id -un):$(id -gn)"
-            grep -E "^(CACHE_DRIVER|SESSION_DRIVER)=" .env
+            echo "== entries not owned by www-data"
+            for d in storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache storage/framework; do find $d -maxdepth 2 ! -user www-data -printf '%TY-%Tm-%Td %TH:%TM %u:%g %m %p\n' 2>/dev/null | head -n 15; done
+            echo "== sudo available: $(sudo -n true 2>/dev/null && echo yes || echo no)"
+            echo "== current HTTP"; curl -s -o /dev/null -w "%{http_code}\n" https://www.merifactory.com/admin/login
