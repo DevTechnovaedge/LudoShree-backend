@@ -643,7 +643,7 @@ class ApiController extends Controller
         }
 
         if (\App\Services\QuickEkycKey::current() === '') {
-            return response()->json(['status' => false, 'message' => 'Save the QuickeKYC key in Site Settings before OTP KYC.']);
+            return response()->json(['status' => false, 'message' => 'Save the QuickeKYC key in KYC Settings before OTP KYC.']);
         }
 
         $document_type_id                   =   request()->document_type_id;
@@ -662,7 +662,7 @@ class ApiController extends Controller
                     }
                 },
                 Rule::unique('users', 'document_id')->where(function ($query) {
-                    $query->where('kyc_status', 1);
+                    $query->whereIn('kyc_status', [1, 3]);
                 })->ignore($user->id),
             ],
         ]);
@@ -675,6 +675,10 @@ class ApiController extends Controller
 
         if ((int) $document_type_id !== 1) {
             return response()->json(['status' => false, 'message' => 'Only Aadhaar KYC is supported.']);
+        }
+
+        if ($kyc->documentClaimedByAnother((int) $user->id, (string) $document_id)) {
+            return response()->json(['status' => false, 'message' => 'This Aadhaar number is already used for another KYC.']);
         }
 
         $aadhaar = app(QuickEkycAadhaarService::class);
@@ -695,8 +699,12 @@ class ApiController extends Controller
 
         $user->document_type_id      = $document_type_id;
         $user->document_id           = $document_id;
-        $user->kyc_document_front    = $kyc_document_front;
-        $user->kyc_document_back     = $kyc_document_back;
+        if ($kyc_document_front !== null && $kyc_document_front !== '') {
+            $user->kyc_document_front = $kyc_document_front;
+        }
+        if ($kyc_document_back !== null && $kyc_document_back !== '') {
+            $user->kyc_document_back = $kyc_document_back;
+        }
         $user->aadhaar_card_details  = json_encode($aadhar_kyc_result);
         if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'aadhar_kyc_request_id')) {
             $user->aadhar_kyc_request_id = $requestId;
@@ -842,13 +850,7 @@ class ApiController extends Controller
             ]);
         }
 
-        $duplicate = User::query()
-            ->where('kyc_status', 1)
-            ->where('document_id', $masked)
-            ->where('id', '!=', $user->id)
-            ->exists();
-
-        if ($duplicate) {
+        if ($kyc->documentClaimedByAnother((int) $user->id, $masked)) {
             return response()->json(['status' => false, 'message' => 'This Aadhaar is already approved for another user.']);
         }
 
@@ -922,6 +924,10 @@ class ApiController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => $validator->errors()->first()]);
+        }
+
+        if ($kyc->documentClaimedByAnother((int) $user->id, (string) request()->document_id)) {
+            return response()->json(['status' => false, 'message' => 'This Aadhaar number is already used for another KYC.']);
         }
 
         $front = $this->storeManualKycImage($user, 'kyc_document_front', 'kyc_document_front');
@@ -1007,6 +1013,10 @@ class ApiController extends Controller
             return response()->json(['status' => false, 'message' => $kyc->methodBlockedMessage()]);
         }
 
+        if (\App\Services\QuickEkycKey::current() === '') {
+            return response()->json(['status' => false, 'message' => 'Save the QuickeKYC key in KYC Settings before OTP KYC.']);
+        }
+
         $request_id             = request()->aadhar_card_kyc_request_id;
         $otp                    = request()->otp;
 
@@ -1023,18 +1033,27 @@ class ApiController extends Controller
         # End Validation
 
         $storedRequestId = $user->aadhar_kyc_request_id ?? null;
-        if ($storedRequestId !== null && $storedRequestId !== '' && (string) $storedRequestId !== (string) $request_id) {
+        if ($storedRequestId === null || $storedRequestId === '' || (string) $storedRequestId !== (string) $request_id) {
+            return response()->json(['status' => false, 'message' => 'Please request a new Aadhaar OTP.']);
+        }
+
+        $documentId = (string) ($user->document_id ?? '');
+        if (! preg_match('/^\d{12}$/', $documentId)) {
             return response()->json(['status' => false, 'message' => 'Please request a new Aadhaar OTP.']);
         }
 
         $aadhaar = app(QuickEkycAadhaarService::class);
         $result = $aadhaar->submitOtp((string) $request_id, (string) $otp);
 
-        if (! $aadhaar->otpVerified($result)) {
+        if (! $aadhaar->otpVerified($result) || ! $aadhaar->identityMatchesAadhaar($result, $documentId)) {
             return response()->json([
                 'status' => false,
                 'message' => $aadhaar->failureMessage($result, 'Aadhaar OTP verification failed. KYC was not approved.'),
             ]);
+        }
+
+        if ($kyc->documentClaimedByAnother((int) $user->id, $documentId)) {
+            return response()->json(['status' => false, 'message' => 'This Aadhaar number is already used for another KYC.']);
         }
 
         $user->aadhaar_card_details = json_encode($result);

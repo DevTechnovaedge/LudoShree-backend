@@ -67,11 +67,28 @@ class QuickEkycAadhaarService
             return false;
         }
 
-        foreach (['full_name', 'aadhaar_number', 'dob', 'gender'] as $field) {
-            $value = $identity->{$field} ?? null;
-            if (is_string($value) && trim($value) !== '') {
-                return true;
-            }
+        $aadhaar = trim((string) ($identity->aadhaar_number ?? ''));
+        $name = trim((string) ($identity->full_name ?? ''));
+
+        return $aadhaar !== '' && $name !== '';
+    }
+
+    public function identityMatchesAadhaar(object $wrapped, string $documentId): bool
+    {
+        if (! preg_match('/^\d{12}$/', $documentId) || ! $this->otpVerified($wrapped)) {
+            return false;
+        }
+
+        $body = $this->providerBody($wrapped);
+        $identity = $body ? $this->identity($body) : null;
+        $returned = strtoupper(preg_replace('/\s+/', '', (string) ($identity->aadhaar_number ?? '')) ?? '');
+
+        if (preg_match('/^\d{12}$/', $returned)) {
+            return $returned === $documentId;
+        }
+
+        if (preg_match('/(\d{4})$/', $returned, $match) && str_contains($returned, 'X')) {
+            return str_ends_with($documentId, $match[1]);
         }
 
         return false;

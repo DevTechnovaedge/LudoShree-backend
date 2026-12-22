@@ -99,6 +99,49 @@ class KycPolicy
         return $user !== null && (int) $user->kyc_status === 1;
     }
 
+    /**
+     * Another account already holds this Aadhaar as approved or waiting for review.
+     * DigiLocker only returns a masked number, so a full number also matches
+     * a saved mask with the same last 4 digits, and the reverse.
+     */
+    public function documentClaimedByAnother(int $userId, string $documentId): bool
+    {
+        $documentId = strtoupper(preg_replace('/\s+/', '', $documentId) ?? '');
+        if ($documentId === '') {
+            return false;
+        }
+
+        $query = User::query()
+            ->where('id', '!=', $userId)
+            ->whereIn('kyc_status', [1, 3])
+            ->whereNotNull('document_id')
+            ->where('document_id', '!=', '');
+
+        if (preg_match('/^\d{12}$/', $documentId)) {
+            $lastFour = substr($documentId, -4);
+
+            return $query->where(function ($inner) use ($documentId, $lastFour) {
+                $inner->where('document_id', $documentId)
+                    ->orWhere('document_id', 'XXXXXXXX'.$lastFour)
+                    ->orWhere('document_id', 'xxxx xxxx '.$lastFour);
+            })->exists();
+        }
+
+        if (preg_match('/(\d{4})$/', $documentId, $match) && str_contains($documentId, 'X')) {
+            $lastFour = $match[1];
+
+            return $query->where(function ($inner) use ($documentId, $lastFour) {
+                $inner->where('document_id', $documentId)
+                    ->orWhere(function ($full) use ($lastFour) {
+                        $full->where('document_id', 'like', '%'.$lastFour)
+                            ->whereRaw('document_id REGEXP ?', ['^[0-9]{12}$']);
+                    });
+            })->exists();
+        }
+
+        return $query->where('document_id', $documentId)->exists();
+    }
+
     public function depositBlockMessage(?User $user): ?string
     {
         if (! $this->requiredForDeposit() || $this->verified($user)) {
