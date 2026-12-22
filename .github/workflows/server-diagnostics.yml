@@ -24,11 +24,14 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "deployed: $(git rev-parse --short HEAD)"
-            echo "stack channel: $(php artisan tinker --execute='echo config("logging.channels.stack.channels.0")." max=".config("logging.channels.sized.with.maxBytes");' 2>/dev/null | tail -n 1)"
-            php artisan tinker --execute='Illuminate\Support\Facades\Log::info("[diag] log size check");' >/dev/null 2>&1
-            sleep 2
-            ls -la storage/logs | awk '{print $5, $9}'
-            df -h / | tail -n 1
-            uptime
-            echo "sync processes: $(ps -eo args | grep -c "[p]hp8.3 artisan upi:sync-pending-deposits")"
+            echo "== cache tree ownership"
+            ls -ld storage/framework/cache storage/framework/cache/data
+            find storage/framework/cache/data -maxdepth 1 -type d -printf '%u:%g %m %f\n' 2>/dev/null | awk '{print $1, $2}' | sort | uniq -c
+            find storage/framework/cache/data -type f -printf '%u:%g %m\n' 2>/dev/null | sort | uniq -c
+            echo "data dir e0: "; ls -ld storage/framework/cache/data/e0 2>&1; ls -l storage/framework/cache/data/e0/dae079ed1d946d5f8ca86e6545320f00f732a8f46 2>&1
+            echo "== other storage owners"
+            for d in storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; do find $d -maxdepth 1 -printf '%u:%g\n' | sort | uniq -c | sed "s#^#$d #"; done
+            echo "== who runs php / web"
+            ps -eo user,comm | grep -E "php-fpm|apache2|httpd|nginx" | sort | uniq -c
+            echo "ssh user: $(id -un):$(id -gn)"
+            grep -E "^(CACHE_DRIVER|SESSION_DRIVER)=" .env
