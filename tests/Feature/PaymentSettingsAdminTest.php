@@ -82,6 +82,53 @@ class PaymentSettingsAdminTest extends TestCase
             ->assertJsonPath('payment_gateways.2.id', 'manually');
     }
 
+    public function test_admin_can_stop_the_app_from_preselecting_the_default_method(): void
+    {
+        $admin = $this->makeAdmin();
+        $user = User::query()->create(['name' => 'Payer', 'mobile' => '9876543210', 'status' => 1]);
+
+        $this->actingAs($user, 'api')
+            ->getJson('/api/wallet-history', ['Api-Key' => 'pay-admin-test-key'])
+            ->assertOk()
+            ->assertJsonPath('preselect_payment_gateway', true);
+
+        $this->actingAs($admin, 'admin')
+            ->get('/admin/payment-settings')
+            ->assertOk()
+            ->assertSee('Pre-select the default method in the app');
+
+        // The form sends the hidden 0 plus the ticked methods.
+        $this->actingAs($admin, 'admin')
+            ->post('/admin/payment-settings', [
+                'enabled_gateways' => ['upigateway', 'manually'],
+                'default_gateway' => 'upigateway',
+                'upigateway_api_key' => 'upi-key-123',
+                'preselect_payment_gateway' => '0',
+            ])
+            ->assertRedirect('/admin/payment-settings')
+            ->assertSessionHasNoErrors();
+
+        Cache::flush();
+        $this->actingAs($user, 'api')
+            ->getJson('/api/wallet-history', ['Api-Key' => 'pay-admin-test-key'])
+            ->assertOk()
+            ->assertJsonPath('preselect_payment_gateway', false)
+            ->assertJsonPath('payment_gateway', 'upigateway');
+
+        $this->actingAs($admin, 'admin')
+            ->post('/admin/payment-settings', [
+                'enabled_gateways' => ['upigateway', 'manually'],
+                'default_gateway' => 'upigateway',
+                'preselect_payment_gateway' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        Cache::flush();
+        $this->actingAs($user, 'api')
+            ->getJson('/api/wallet-history', ['Api-Key' => 'pay-admin-test-key'])
+            ->assertJsonPath('preselect_payment_gateway', true);
+    }
+
     public function test_a_gateway_without_its_key_cannot_be_turned_on(): void
     {
         $admin = $this->makeAdmin();

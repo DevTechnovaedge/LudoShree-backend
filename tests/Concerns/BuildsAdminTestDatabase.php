@@ -62,6 +62,7 @@ trait BuildsAdminTestDatabase
                 $table->decimal('withdrawal_fee', 12, 2)->default(0);
                 $table->string('payment_gateway')->nullable();
                 $table->text('enabled_payment_gateways')->nullable();
+                $table->boolean('preselect_payment_gateway')->default(true);
                 $table->text('imbpay_api_token')->nullable();
                 $table->string('cashfree_api_key')->nullable();
                 $table->string('cashfree_api_secret')->nullable();

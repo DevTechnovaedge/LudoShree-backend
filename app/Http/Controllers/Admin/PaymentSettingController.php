@@ -32,6 +32,7 @@ class PaymentSettingController extends Controller
             'gateways' => PaymentGatewayCatalog::ids(),
             'enabled' => $catalog->enabledIds(),
             'defaultGateway' => $catalog->defaultId(),
+            'preselectDefault' => $catalog->preselectsDefault(),
             'ready' => collect(PaymentGatewayCatalog::ids())->mapWithKeys(
                 fn (string $id) => [$id => $catalog->isReady($id)]
             ),
@@ -102,6 +103,9 @@ class PaymentSettingController extends Controller
         }
 
         $update = ['payment_gateway' => $default];
+        if ($request->has('preselect_payment_gateway') && Schema::hasColumn('site_settings', 'preselect_payment_gateway')) {
+            $update['preselect_payment_gateway'] = $request->boolean('preselect_payment_gateway');
+        }
         if (Schema::hasColumn('site_settings', 'enabled_payment_gateways')) {
             $update['enabled_payment_gateways'] = $enabled;
         }
@@ -120,7 +124,11 @@ class PaymentSettingController extends Controller
         $setting->update($update);
         Cache::forget('site_setting');
 
-        return redirect('admin/payment-settings')->with('back_msg', 'Payment methods saved. Older app versions keep using the default method.');
+        $note = ($update['preselect_payment_gateway'] ?? true)
+            ? 'The app pre-selects the default method.'
+            : 'The app shows no method selected; users pick one.';
+
+        return redirect('admin/payment-settings')->with('back_msg', 'Payment methods saved. '.$note.' Older app versions keep using the default method.');
     }
 
     /**

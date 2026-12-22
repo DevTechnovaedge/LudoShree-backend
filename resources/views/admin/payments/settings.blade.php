@@ -31,6 +31,7 @@
     ];
     $enabledNow = old('enabled_gateways', $enabled);
     $defaultNow = old('default_gateway', $defaultGateway);
+    $preselectNow = old('preselect_payment_gateway', ($preselectDefault ?? true) ? '1' : '0') === '1';
 @endphp
 <section class="content pay-page">
     <div class="container-fluid">
@@ -79,6 +80,15 @@
                     <span class="pay-chip-empty {{ count($enabledNow) ? 'pay-hidden' : '' }}" id="pay-preview-empty">Turn on at least one method</span>
                 </div>
             </div>
+
+            <label class="pay-preselect" for="preselect_payment_gateway">
+                <input type="hidden" name="preselect_payment_gateway" value="0">
+                <input type="checkbox" id="preselect_payment_gateway" name="preselect_payment_gateway" value="1" {{ $preselectNow ? 'checked' : '' }}>
+                <span>
+                    <strong>Pre-select the default method in the app</strong>
+                    <small>On: Add Coins opens with the default method already selected. Off: no method is selected and the user must pick one before paying. Older app versions always use the default method.</small>
+                </span>
+            </label>
 
             <div class="pay-grid">
                 @foreach($cards as $id => $card)
@@ -264,6 +274,10 @@
     .pay-qr img { width: 64px; height: 64px; object-fit: contain; border: 1px solid #e4ebe6; border-radius: 10px; background: #fff; }
     .pay-qr > div { flex: 1; min-width: 0; }
     .pay-qr small { display: block; margin-top: 4px; color: #5c6b64; font-size: 12px; }
+    .pay-preselect { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 14px 16px; border: 1px solid #d9dee7; border-radius: 10px; background: #fff; cursor: pointer; }
+    .pay-preselect input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; }
+    .pay-preselect strong { display: block; font-size: 14px; }
+    .pay-preselect small { display: block; color: #6b7280; font-size: 12px; margin-top: 2px; }
     .pay-default { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; cursor: pointer; font-size: 13px; font-weight: 600; }
     .pay-switch { display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
     .pay-switch input { position: absolute; opacity: 0; }

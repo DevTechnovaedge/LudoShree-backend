@@ -3448,6 +3448,7 @@ class ApiController extends Controller
                 'maximum_deposit_amount'        => site_setting()->maximum_deposit_amount,
                 'payment_gateway'               => site_setting()->payment_gateway,
                 'payment_gateways'              => app(\App\Services\PaymentGatewayCatalog::class)->appChoices(),
+                'preselect_payment_gateway'     => app(\App\Services\PaymentGatewayCatalog::class)->preselectsDefault(),
                 'data'                          => $wallet_history_data,
                 'user'                          => new UserResource($this->freshUser())
             ];
@@ -3461,6 +3462,7 @@ class ApiController extends Controller
                 'maximum_deposit_amount'    => site_setting()->maximum_deposit_amount,
                 'payment_gateway'               => site_setting()->payment_gateway,
                 'payment_gateways'              => app(\App\Services\PaymentGatewayCatalog::class)->appChoices(),
+                'preselect_payment_gateway'     => app(\App\Services\PaymentGatewayCatalog::class)->preselectsDefault(),
                 'data'                      => $wallet_history_data,
                 'user'                      => new UserResource($this->freshUser())
             ];

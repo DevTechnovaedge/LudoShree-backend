@@ -47,6 +47,7 @@ class SiteSetting extends Model
         'socialLinks',
         'payment_gateway',
         'enabled_payment_gateways',
+        'preselect_payment_gateway',
         'imbpay_api_token',
 
         'mobile',
@@ -223,5 +224,6 @@ class SiteSetting extends Model
                                     'theme'             =>     'object',
                                     'app_details'         =>     'object',
                                     'enabled_payment_gateways' => 'array',
+                                    'preselect_payment_gateway' => 'boolean',
                             ];
 }

@@ -49,6 +49,22 @@ class PaymentGatewayCatalog
         return in_array($id, self::ids(), true) ? $id : self::MANUAL;
     }
 
+    /**
+     * The new app pre-selects the default method unless admin turned that off.
+     * Older apps ignore this and keep using the default method.
+     */
+    public function preselectsDefault(): bool
+    {
+        $setting = site_setting();
+        if (! $setting || ! Schema::hasColumn('site_settings', 'preselect_payment_gateway')) {
+            return true;
+        }
+
+        $value = $setting->preselect_payment_gateway ?? null;
+
+        return $value === null ? true : (bool) $value;
+    }
+
     /** @return list<string> */
     public function enabledIds(): array
     {
