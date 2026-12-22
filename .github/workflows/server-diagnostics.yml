@@ -24,10 +24,8 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "== scheduler cron entries (user + command only)"
-            for u in root www-data "$(id -un)"; do echo "-- $u"; sudo -n crontab -l -u "$u" 2>/dev/null | grep -v '^#' | grep -oE 'schedule:run|artisan [a-z:-]+|/cron' | sort | uniq -c; done
-            sudo -n grep -rhoE "schedule:run|wget[^ ]*/cron|curl[^ ]*/cron" /etc/cron* /etc/crontab 2>/dev/null | sort | uniq -c
-            echo "== files written since the fix, not owned by www-data"
-            find storage bootstrap/cache -newer scripts/deploy.sh ! -user www-data -printf '%TH:%TM %u %p\n' 2>/dev/null | head
-            echo "count: $(find storage bootstrap/cache -mmin -3 ! -user www-data | wc -l)"
+            date -u +%H:%M
+            echo "not www-data (last 5 min): $(find storage bootstrap/cache -mmin -5 ! -user www-data | wc -l)"
+            find storage bootstrap/cache -mmin -5 ! -user www-data -printf '%TH:%TM %u %m %p\n' | head -n 8
+            ps -eo user,args | grep -E "[a]rtisan (schedule:run|upi:|game:)" | awk '{print $1, $3, $4}' | sort | uniq -c
             curl -s -o /dev/null -w "login %{http_code}\n" https://www.merifactory.com/admin/login
