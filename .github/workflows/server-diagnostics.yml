@@ -1,0 +1,67 @@
+name: Server diagnostics (read-only)
+
+# Read-only health snapshot of the production server. Changes nothing.
+# The repository is public, so output is limited to counts, timings and
+# process names, and digits are masked in anything taken from queries or logs.
+on:
+  push:
+    branches:
+      - 'cursor/server-diag-6fb7'
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Snapshot over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 8m
+          script: |
+            set +e
+            APP=/var/www/html/ludo-shree
+            cd "$APP"
+            mask() { sed -E 's/[0-9]{3,}/#/g' | cut -c1-160; }
+
+            echo "== uptime / load"; uptime; nproc
+            echo "== memory"; free -m
+            echo "== disk"; df -h / /var 2>/dev/null | sort -u
+            echo "== top CPU processes"; ps -eo pid,pcpu,pmem,rss,etime,comm --sort=-pcpu | head -n 20
+            echo "== php processes (artisan commands only)"
+            ps -eo pid,pcpu,pmem,rss,etime,args --sort=-pcpu | grep -E "[p]hp" | sed -E 's/(artisan [a-z:_-]+).*/\1/' | cut -c1-140 | head -n 30
+            echo "== php-fpm workers"; ps -eo comm | grep -c "php-fpm"
+            echo "== supervisor"; (supervisorctl status 2>/dev/null || sudo -n supervisorctl status 2>/dev/null) | cut -c1-120
+            echo "== cron (app user)"; crontab -l 2>/dev/null | grep -v "^#" | sed -E 's#/home/[^ ]+#~#g' | cut -c1-140
+
+            echo "== storage sizes"
+            du -sh storage/logs storage/framework/cache storage/framework/sessions storage/framework/views 2>/dev/null
+            echo "session files: $(find storage/framework/sessions -type f 2>/dev/null | wc -l)"
+            echo "cache files: $(find storage/framework/cache -type f 2>/dev/null | wc -l)"
+            ls -la storage/logs 2>/dev/null | tail -n 8 | awk '{print $5, $6, $7, $8, $9}'
+
+            echo "== app config (non-secret)"
+            php artisan tinker --execute='echo json_encode(["cache"=>config("cache.default"),"session"=>config("session.driver"),"queue"=>config("queue.default"),"broadcast"=>config("broadcasting.default"),"debug"=>config("app.debug"),"log_level"=>config("logging.channels.".config("logging.default").".level"), "db_version"=>DB::selectOne("select version() v")->v]);' 2>&1 | tail -n 1
+
+            echo "== mysql status"
+            php artisan tinker --execute='foreach (DB::select("SHOW GLOBAL STATUS WHERE Variable_name IN (\"Threads_running\",\"Threads_connected\",\"Slow_queries\",\"Questions\",\"Uptime\",\"Innodb_row_lock_waits\",\"Innodb_row_lock_time_avg\",\"Created_tmp_disk_tables\",\"Max_used_connections\")") as $r) echo $r->Variable_name."=".$r->Value."\n";' 2>&1 | tail -n 12
+
+            echo "== mysql running queries (masked)"
+            php artisan tinker --execute='foreach (DB::select("SELECT command, time, state, LEFT(REPLACE(info, \"\\n\", \" \"), 200) q FROM information_schema.processlist WHERE command <> \"Sleep\" ORDER BY time DESC LIMIT 25") as $r) echo $r->time."s | ".$r->command." | ".$r->state." | ".$r->q."\n";' 2>&1 | mask | tail -n 25
+
+            echo "== table sizes"
+            php artisan tinker --execute='foreach (DB::select("SELECT table_name t, table_rows r, ROUND((data_length+index_length)/1048576) mb FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY (data_length+index_length) DESC LIMIT 15") as $r) echo $r->t." rows~".$r->r." ".$r->mb."MB\n";' 2>&1 | tail -n 15
+
+            echo "== recent laravel log errors (masked, grouped)"
+            LOG=$(ls -t storage/logs/*.log 2>/dev/null | head -n 1)
+            echo "log: $(basename "$LOG") lines today: $(grep -c "^\[$(date +%F)" "$LOG" 2>/dev/null)"
+            tail -n 20000 "$LOG" 2>/dev/null | grep -E "^\[[0-9-]+ [0-9:]+\] [a-z]+\.(ERROR|WARNING|CRITICAL)" | sed -E 's/^\[[^]]+\] //' | mask | cut -c1-120 | sort | uniq -c | sort -rn | head -n 20
+
+            echo "== nginx/php-fpm slow or error hints"
+            for f in /var/log/nginx/error.log /var/log/php*-fpm.log; do [ -r "$f" ] && { echo "-- $f"; tail -n 300 "$f" | sed -E 's/client: [0-9.]+/client: x/; s/[0-9]{3,}/#/g' | cut -c1-160 | sort | uniq -c | sort -rn | head -n 8; }; done
+
+            echo "== load sample (5 x 2s)"
+            for i in 1 2 3 4 5; do cat /proc/loadavg; ps -eo pcpu,comm --sort=-pcpu | sed -n 2,4p | tr '\n' ' '; echo; sleep 2; done
