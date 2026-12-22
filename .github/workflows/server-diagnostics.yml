@@ -24,10 +24,10 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "== fix ownership of storage and bootstrap/cache"
-            sudo -n chown -R www-data:www-data storage bootstrap/cache && echo chown ok
-            sudo -n find storage bootstrap/cache -type d -exec chmod ug+rwx {} + && echo dirs ok
-            sudo -n find storage bootstrap/cache -type f -exec chmod ug+rw {} + && echo files ok
-            echo "not www-data left: $(find storage bootstrap/cache ! -user www-data | wc -l)"
-            sleep 2
-            for u in https://www.merifactory.com/admin/login https://www.merifactory.com/api/wallet-history https://www.merifactory.com/; do curl -s -o /dev/null -w "$u %{http_code}\n" "$u"; done
+            echo "== scheduler cron entries (user + command only)"
+            for u in root www-data "$(id -un)"; do echo "-- $u"; sudo -n crontab -l -u "$u" 2>/dev/null | grep -v '^#' | grep -oE 'schedule:run|artisan [a-z:-]+|/cron' | sort | uniq -c; done
+            sudo -n grep -rhoE "schedule:run|wget[^ ]*/cron|curl[^ ]*/cron" /etc/cron* /etc/crontab 2>/dev/null | sort | uniq -c
+            echo "== files written since the fix, not owned by www-data"
+            find storage bootstrap/cache -newer scripts/deploy.sh ! -user www-data -printf '%TH:%TM %u %p\n' 2>/dev/null | head
+            echo "count: $(find storage bootstrap/cache -mmin -3 ! -user www-data | wc -l)"
+            curl -s -o /dev/null -w "login %{http_code}\n" https://www.merifactory.com/admin/login
