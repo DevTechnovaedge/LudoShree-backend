@@ -24,8 +24,7 @@ jobs:
           script: |
             set +e
             cd /var/www/html/ludo-shree
-            echo "deployed: $(git rev-parse --short HEAD)"
-            echo "deploy.sh has ownership step: $(grep -c 'owned by' scripts/deploy.sh)"
+            sudo -n chown -R www-data:www-data storage bootstrap/cache && echo chown ok
             echo "not www-data: $(find storage bootstrap/cache ! -user www-data | wc -l)"
-            find storage bootstrap/cache ! -user www-data -printf '%TH:%TM %u %p\n' | head -n 5
-            curl -s -o /dev/null -w "login %{http_code}\n" https://www.merifactory.com/admin/login
+            sleep 3
+            for u in https://www.merifactory.com/admin/login https://www.merifactory.com/api/wallet-history; do curl -s -o /dev/null -w "$u %{http_code}\n" "$u"; done
