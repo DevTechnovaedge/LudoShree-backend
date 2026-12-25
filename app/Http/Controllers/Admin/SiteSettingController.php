@@ -87,7 +87,11 @@ class SiteSettingController extends Controller
         // Deposit methods, their keys, the manual UPI ID and the QR image are
         // saved only on the Payment Methods page. Ignoring them here stops an
         // old open Settings tab from changing the default gateway or wiping keys.
-        $update_array = $request->except(self::PAYMENT_FIELDS);
+        $update_array = $request->except(array_merge(self::PAYMENT_FIELDS, [
+            'withdrawal_methods_present',
+            'withdrawal_upi_enabled',
+            'withdrawal_bank_enabled',
+        ]));
         if (! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'withdrawal_fee')) {
             unset($update_array['withdrawal_fee']);
         } elseif (array_key_exists('withdrawal_fee', $update_array)) {
@@ -149,6 +153,16 @@ class SiteSettingController extends Controller
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'quickekyc_api_key')) {
                 $update_array['quickekyc_api_key'] = $newQuickEkycKey;
+            }
+        }
+
+        if ($request->boolean('withdrawal_methods_present')) {
+            $methods = app(\App\Services\WithdrawalAvailability::class)->saveMethods(
+                $request->boolean('withdrawal_upi_enabled'),
+                $request->boolean('withdrawal_bank_enabled')
+            );
+            if (! $methods['ok']) {
+                return back()->withInput()->withErrors(['withdrawal_upi_enabled' => $methods['message']]);
             }
         }
 

@@ -236,6 +236,28 @@
                         </script>
                     </div>
                 </div>
+                @php
+                    $methodSettings = app(\App\Services\WithdrawalAvailability::class);
+                @endphp
+                <input type="hidden" name="withdrawal_methods_present" value="1">
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label for="withdrawal_upi_enabled">UPI withdrawal</label>
+                        <select class="form-control" id="withdrawal_upi_enabled" name="withdrawal_upi_enabled">
+                            <option value="1" {{ (int) old('withdrawal_upi_enabled', $methodSettings->upiEnabled() ? 1 : 0) === 1 ? 'selected' : '' }}>On</option>
+                            <option value="0" {{ (int) old('withdrawal_upi_enabled', $methodSettings->upiEnabled() ? 1 : 0) === 0 ? 'selected' : '' }}>Off</option>
+                        </select>
+                        <small class="text-muted">Users can request withdrawal to a saved UPI ID.</small>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="withdrawal_bank_enabled">Bank withdrawal</label>
+                        <select class="form-control" id="withdrawal_bank_enabled" name="withdrawal_bank_enabled">
+                            <option value="1" {{ (int) old('withdrawal_bank_enabled', $methodSettings->bankEnabled() ? 1 : 0) === 1 ? 'selected' : '' }}>On</option>
+                            <option value="0" {{ (int) old('withdrawal_bank_enabled', $methodSettings->bankEnabled() ? 1 : 0) === 0 ? 'selected' : '' }}>Off</option>
+                        </select>
+                        <small class="text-muted">Users can request withdrawal to a saved bank account. Keep at least one method on.</small>
+                    </div>
+                </div>
             </div>
 
             {{-- Switches --}}

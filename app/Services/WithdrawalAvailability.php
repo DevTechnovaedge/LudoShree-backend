@@ -19,6 +19,82 @@ class WithdrawalAvailability
         return (bool) (site_setting()->all_withdrawal_status ?? false);
     }
 
+    /**
+     * Missing columns keep both methods on, which is how withdrawals worked
+     * before this setting existed.
+     */
+    public function upiEnabled(): bool
+    {
+        return $this->methodFlag('withdrawal_upi_enabled');
+    }
+
+    public function bankEnabled(): bool
+    {
+        return $this->methodFlag('withdrawal_bank_enabled');
+    }
+
+    public function methodEnabled(string $type): bool
+    {
+        if ($type === 'upi') {
+            return $this->upiEnabled();
+        }
+        if ($type === 'bank_account') {
+            return $this->bankEnabled();
+        }
+
+        return false;
+    }
+
+    public function methodClosedMessage(string $type): string
+    {
+        if ($type === 'upi') {
+            return $this->bankEnabled()
+                ? 'UPI withdrawals are turned off. Withdraw to your bank account instead.'
+                : 'UPI withdrawals are turned off.';
+        }
+
+        return $this->upiEnabled()
+            ? 'Bank withdrawals are turned off. Withdraw to your UPI ID instead.'
+            : 'Bank withdrawals are turned off.';
+    }
+
+    /**
+     * @return array{ok: bool, message?: string}
+     */
+    public function saveMethods(bool $upi, bool $bank): array
+    {
+        if (! $upi && ! $bank) {
+            return ['ok' => false, 'message' => 'Turn on UPI, bank, or both. At least one withdrawal method must stay on.'];
+        }
+
+        if (! Schema::hasColumn('site_settings', 'withdrawal_upi_enabled')
+            || ! Schema::hasColumn('site_settings', 'withdrawal_bank_enabled')) {
+            return ['ok' => false, 'message' => 'Withdrawal method settings are not ready yet. Try again after the next update.'];
+        }
+
+        $this->write([
+            'withdrawal_upi_enabled' => $upi ? 1 : 0,
+            'withdrawal_bank_enabled' => $bank ? 1 : 0,
+        ]);
+
+        return ['ok' => true];
+    }
+
+    public function methodsLabel(): string
+    {
+        if ($this->upiEnabled() && $this->bankEnabled()) {
+            return 'UPI and bank';
+        }
+        if ($this->upiEnabled()) {
+            return 'UPI only';
+        }
+        if ($this->bankEnabled()) {
+            return 'Bank only';
+        }
+
+        return 'No method';
+    }
+
     public function remark(): ?string
     {
         $setting = site_setting();
@@ -55,7 +131,24 @@ class WithdrawalAvailability
         return [
             'withdrawals_open' => $open,
             'withdrawal_closed_message' => $open ? null : $this->closedMessage(),
+            'withdrawal_upi_enabled' => $this->upiEnabled(),
+            'withdrawal_bank_enabled' => $this->bankEnabled(),
         ];
+    }
+
+    private function methodFlag(string $column): bool
+    {
+        $setting = site_setting();
+        if (! $setting || ! Schema::hasColumn('site_settings', $column)) {
+            return true;
+        }
+
+        $value = $setting->{$column} ?? null;
+        if ($value === null) {
+            return true;
+        }
+
+        return (int) $value === 1;
     }
 
     /**
