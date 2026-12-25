@@ -225,7 +225,9 @@ class WithdrawalPayoutTest extends TestCase
         $this->assertTrue($availability->upiEnabled() === false);
         $this->assertTrue($availability->bankEnabled());
 
-        $this->assertTrue($availability->saveMethods(true, false)['ok']);
+        $this->assertTrue($availability->saveChoice('upi')['ok']);
+        $this->assertSame('upi', $availability->methodsChoice());
+        $this->assertFalse($availability->saveChoice('none')['ok']);
         Cache::flush();
         $this->save($user, [
             'type' => 'bank_account',

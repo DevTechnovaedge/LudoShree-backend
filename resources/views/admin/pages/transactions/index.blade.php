@@ -94,18 +94,15 @@
 								<form method="post" action="{{ url('admin/withdrawal-availability') }}" class="wd-methods">
 									@csrf
 									<input type="hidden" name="action" value="methods">
-									<strong>Withdrawal methods</strong>
-									<label><input type="checkbox" name="withdrawal_upi_enabled" value="1" {{ $withdrawalAvailability->upiEnabled() ? 'checked' : '' }}> UPI</label>
-									<label><input type="checkbox" name="withdrawal_bank_enabled" value="1" {{ $withdrawalAvailability->bankEnabled() ? 'checked' : '' }}> Bank</label>
-									<button type="submit" class="btn btn-outline-success btn-sm">Save methods</button>
-									<small>Now: {{ $withdrawalAvailability->methodsLabel() }}. At least one must stay on.</small>
+									@include('admin.withdrawals.method-choice')
+									<button type="submit" class="btn btn-success">Save</button>
 								</form>
 							@endcan
 							<style>
 								.wd-intake { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid #d7eadf; background: #f3faf6; }
-								.wd-methods { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px; padding: 10px 16px; margin: -6px 0 16px; border: 1px solid #d7eadf; background: #fff; }
-								.wd-methods label { margin: 0; font-weight: 600; }
-								.wd-methods small { color: #5b6b62; }
+								.wd-methods { border-radius: 12px; padding: 4px 16px 14px; margin: -6px 0 16px; border: 1px solid #d7eadf; background: #fff; }
+								.wd-methods .wd-choice { margin-top: 10px; }
+								.wd-methods button { margin-top: 10px; }
 								.wd-intake.is-paused { border-color: #f1c0c0; background: #fdf4f4; }
 								.wd-intake-state { display: flex; gap: 10px; align-items: center; }
 								.wd-intake-state small { display: block; color: #5c6b64; max-width: 560px; }

@@ -80,10 +80,13 @@ class TransactionController extends Controller
         }
 
         if ($action === 'methods') {
-            $saved = $availability->saveMethods(
-                $request->boolean('withdrawal_upi_enabled'),
-                $request->boolean('withdrawal_bank_enabled')
-            );
+            $choice = strtolower(trim((string) $request->input('withdrawal_methods', '')));
+            $saved = $choice !== ''
+                ? $availability->saveChoice($choice)
+                : $availability->saveMethods(
+                    $request->boolean('withdrawal_upi_enabled'),
+                    $request->boolean('withdrawal_bank_enabled')
+                );
             if (! $saved['ok']) {
                 return $back->withInput()->withErrors(['withdrawal_upi_enabled' => $saved['message']]);
             }

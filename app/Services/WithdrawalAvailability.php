@@ -80,6 +80,31 @@ class WithdrawalAvailability
         return ['ok' => true];
     }
 
+    public function methodsChoice(): string
+    {
+        if ($this->upiEnabled() && ! $this->bankEnabled()) {
+            return 'upi';
+        }
+        if ($this->bankEnabled() && ! $this->upiEnabled()) {
+            return 'bank';
+        }
+
+        return 'both';
+    }
+
+    /**
+     * @return array{ok: bool, message?: string}
+     */
+    public function saveChoice(string $choice): array
+    {
+        return match ($choice) {
+            'upi' => $this->saveMethods(true, false),
+            'bank' => $this->saveMethods(false, true),
+            'both' => $this->saveMethods(true, true),
+            default => ['ok' => false, 'message' => 'Choose UPI, bank, or both.'],
+        };
+    }
+
     public function methodsLabel(): string
     {
         if ($this->upiEnabled() && $this->bankEnabled()) {
