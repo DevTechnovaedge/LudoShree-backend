@@ -157,10 +157,14 @@ class SiteSettingController extends Controller
         }
 
         if ($request->boolean('withdrawal_methods_present')) {
-            $methods = app(\App\Services\WithdrawalAvailability::class)->saveMethods(
-                $request->boolean('withdrawal_upi_enabled'),
-                $request->boolean('withdrawal_bank_enabled')
-            );
+            $availability = app(\App\Services\WithdrawalAvailability::class);
+            $choice = strtolower(trim((string) $request->input('withdrawal_methods', '')));
+            $methods = $choice !== ''
+                ? $availability->saveChoice($choice)
+                : $availability->saveMethods(
+                    $request->boolean('withdrawal_upi_enabled'),
+                    $request->boolean('withdrawal_bank_enabled')
+                );
             if (! $methods['ok']) {
                 return back()->withInput()->withErrors(['withdrawal_upi_enabled' => $methods['message']]);
             }
