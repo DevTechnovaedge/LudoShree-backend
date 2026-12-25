@@ -2730,6 +2730,21 @@ class ApiController extends Controller
             $total_balance                =  $user->win_wallet_amount - $amount;
             #
 
+            $requestedType = '';
+            $paymentPayload = is_string($payment_info) ? json_decode($payment_info) : null;
+            if (is_object($paymentPayload)) {
+                $requestedType = (string) ($paymentPayload->type ?? '');
+            }
+            $availability = app(\App\Services\WithdrawalAvailability::class);
+            if (in_array($requestedType, ['upi', 'bank_account'], true) && ! $availability->methodEnabled($requestedType)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => $availability->methodClosedMessage($requestedType),
+                    'withdrawal_upi_enabled' => $availability->upiEnabled(),
+                    'withdrawal_bank_enabled' => $availability->bankEnabled(),
+                ]);
+            }
+
             # Payment Info: bank account or UPI, read from the user's saved record.
             $destination = app(\App\Services\WithdrawalDestination::class)->resolve((int) $user->id, $payment_info);
             if (! $destination['ok']) {
@@ -3607,6 +3622,13 @@ class ApiController extends Controller
         endif;
 
         $type = request()->type;
+        $availability = app(\App\Services\WithdrawalAvailability::class);
+        if (! $availability->methodEnabled((string) $type)) {
+            return response()->json([
+                'status' => false,
+                'message' => $availability->methodClosedMessage((string) $type),
+            ]);
+        }
         $is_default = request()->boolean('is_default') ? 1 : 0;
         $user_id = auth('api')->user()->id;
 

@@ -79,6 +79,18 @@ class TransactionController extends Controller
             return $back->with('back_msg', 'Withdrawals are open again. Users can send new requests.');
         }
 
+        if ($action === 'methods') {
+            $saved = $availability->saveMethods(
+                $request->boolean('withdrawal_upi_enabled'),
+                $request->boolean('withdrawal_bank_enabled')
+            );
+            if (! $saved['ok']) {
+                return $back->withInput()->withErrors(['withdrawal_upi_enabled' => $saved['message']]);
+            }
+
+            return $back->with('back_msg', 'Withdrawal methods saved: '.$availability->methodsLabel().'.');
+        }
+
         return $back->withErrors(['action' => 'Choose pause or resume.']);
     }
 

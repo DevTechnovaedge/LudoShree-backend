@@ -69,6 +69,8 @@ class SiteSetting extends Model
         'all_withdrawal_status',
         'withdrawal_closed_remark',
         'withdrawal_fee',
+        'withdrawal_upi_enabled',
+        'withdrawal_bank_enabled',
         'all_refer_status',
         'ulta_ludo_status',
         'lk_room_code_validation',

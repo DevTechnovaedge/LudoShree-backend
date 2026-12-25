@@ -184,6 +184,63 @@ class WithdrawalPayoutTest extends TestCase
         $this->assertNull(DB::table('site_settings')->value('withdrawal_closed_remark'));
     }
 
+    public function test_admin_can_allow_upi_bank_or_both_withdrawals(): void
+    {
+        Schema::table('site_settings', function ($table) {
+            $table->unsignedTinyInteger('withdrawal_upi_enabled')->default(1);
+            $table->unsignedTinyInteger('withdrawal_bank_enabled')->default(1);
+        });
+        Cache::flush();
+
+        $user = $this->user(800);
+        $this->save($user, ['type' => 'upi', 'upi_id' => 'ravi@okhdfcbank'])->assertOk();
+        $this->save($user, [
+            'type' => 'bank_account',
+            'account_name' => 'Ravi Kumar',
+            'account_number' => '123456789012',
+            'ifsc_code' => 'HDFC0001234',
+        ])->assertOk();
+
+        $availability = app(\App\Services\WithdrawalAvailability::class);
+        $this->assertTrue($availability->saveMethods(false, true)['ok']);
+        Cache::flush();
+
+        $this->actingAs($user, 'api')->getJson('/api/financial/list', ['Api-Key' => 'withdraw-test-key'])
+            ->assertOk()
+            ->assertJsonPath('withdrawal_upi_enabled', false)
+            ->assertJsonPath('withdrawal_bank_enabled', true);
+
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))
+            ->assertOk()
+            ->assertJson([
+                'status' => false,
+                'message' => 'UPI withdrawals are turned off. Withdraw to your bank account instead.',
+            ]);
+        $this->assertSame(0, DB::table('transactions')->count());
+
+        $this->withdraw($user, 200, $this->saved($user, 'bank_account'))->assertJson(['status' => true]);
+        $this->assertSame(1, DB::table('transactions')->count());
+
+        $this->assertFalse($availability->saveMethods(false, false)['ok']);
+        $this->assertTrue($availability->upiEnabled() === false);
+        $this->assertTrue($availability->bankEnabled());
+
+        $this->assertTrue($availability->saveMethods(true, false)['ok']);
+        Cache::flush();
+        $this->save($user, [
+            'type' => 'bank_account',
+            'account_name' => 'Ravi Kumar',
+            'account_number' => '123456789012',
+            'ifsc_code' => 'HDFC0001234',
+        ])->assertJson([
+            'status' => false,
+            'message' => 'Bank withdrawals are turned off. Withdraw to your UPI ID instead.',
+        ]);
+        $this->withdraw($user, 200, $this->saved($user, 'bank_account'))
+            ->assertJson(['status' => false]);
+        $this->withdraw($user, 200, $this->saved($user, 'upi'))->assertJson(['status' => true]);
+    }
+
     public function test_turning_withdrawals_off_requires_a_user_message(): void
     {
         $availability = app(\App\Services\WithdrawalAvailability::class);
