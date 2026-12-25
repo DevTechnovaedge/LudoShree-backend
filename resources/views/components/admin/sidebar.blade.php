@@ -499,6 +499,12 @@
                         <p>Payment Methods</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{{ url('admin/withdrawal-settings') }}" class="nav-link {{ request()->is('admin/withdrawal-settings') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-money-check-alt"></i>
+                        <p>Withdrawal Settings</p>
+                    </a>
+                </li>
                 <li class="nav-item mb-5">
                     <a href="{{url('admin/sitesettings')}}" class="nav-link {{ request()->is('admin/sitesettings') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-cog"></i>

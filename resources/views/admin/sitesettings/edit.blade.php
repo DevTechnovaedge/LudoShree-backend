@@ -204,59 +204,12 @@
                         </select>
                     </div>
                 </div>
-                <div class="set-sub">Withdrawal</div>
-                <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label for="minimum_withdrawal_limit">Minimum withdrawal (₹)</label>
-                        <input type="number" min="0" step="any" class="form-control" id="minimum_withdrawal_limit" name="minimum_withdrawal_limit" value="{{ old('minimum_withdrawal_limit', $s->minimum_withdrawal_limit) }}">
+                <div class="set-shortcut">
+                    <div>
+                        <strong>Withdrawal</strong>
+                        <span>Methods, limits, fee, and the pause message are on the Withdrawal Settings page.</span>
                     </div>
-                    <div class="col-md-4 form-group">
-                        <label for="maximum_withdrawal_limit">Maximum withdrawal (₹)</label>
-                        <input type="number" min="0" step="any" class="form-control" id="maximum_withdrawal_limit" name="maximum_withdrawal_limit" value="{{ old('maximum_withdrawal_limit', $s->maximum_withdrawal_limit) }}">
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label for="without_kyc_withdrawal_limit">Limit without KYC (₹)</label>
-                        <input type="number" min="0" step="any" class="form-control" id="without_kyc_withdrawal_limit" name="without_kyc_withdrawal_limit" value="{{ old('without_kyc_withdrawal_limit', $s->without_kyc_withdrawal_limit) }}">
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label for="withdrawal_fee">Withdrawal fee per request (₹)</label>
-                        <input type="number" min="0" step="0.01" class="form-control" id="withdrawal_fee" name="withdrawal_fee" value="{{ old('withdrawal_fee', \App\Services\WithdrawalFee::money((float) ($s->withdrawal_fee ?? 0))) }}">
-                        <small class="text-muted" id="withdrawal-fee-example">User asks ₹100, you send ₹{{ \App\Services\WithdrawalFee::money(max(0, 100 - (float) ($s->withdrawal_fee ?? 0))) }}. Applies to new requests only. 0 means no fee.</small>
-                        <script>
-                            (function () {
-                                var input = document.getElementById('withdrawal_fee');
-                                var example = document.getElementById('withdrawal-fee-example');
-                                if (!input || !example) return;
-                                input.addEventListener('input', function () {
-                                    var fee = Math.max(0, parseFloat(input.value) || 0);
-                                    var send = Math.max(0, 100 - fee);
-                                    example.textContent = 'User asks ₹100, you send ₹' + (Number.isInteger(send) ? send : send.toFixed(2)) + '. Applies to new requests only. 0 means no fee.';
-                                });
-                            })();
-                        </script>
-                    </div>
-                </div>
-                @php
-                    $methodSettings = app(\App\Services\WithdrawalAvailability::class);
-                @endphp
-                <input type="hidden" name="withdrawal_methods_present" value="1">
-                <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label for="withdrawal_upi_enabled">UPI withdrawal</label>
-                        <select class="form-control" id="withdrawal_upi_enabled" name="withdrawal_upi_enabled">
-                            <option value="1" {{ (int) old('withdrawal_upi_enabled', $methodSettings->upiEnabled() ? 1 : 0) === 1 ? 'selected' : '' }}>On</option>
-                            <option value="0" {{ (int) old('withdrawal_upi_enabled', $methodSettings->upiEnabled() ? 1 : 0) === 0 ? 'selected' : '' }}>Off</option>
-                        </select>
-                        <small class="text-muted">Users can request withdrawal to a saved UPI ID.</small>
-                    </div>
-                    <div class="col-md-6 form-group">
-                        <label for="withdrawal_bank_enabled">Bank withdrawal</label>
-                        <select class="form-control" id="withdrawal_bank_enabled" name="withdrawal_bank_enabled">
-                            <option value="1" {{ (int) old('withdrawal_bank_enabled', $methodSettings->bankEnabled() ? 1 : 0) === 1 ? 'selected' : '' }}>On</option>
-                            <option value="0" {{ (int) old('withdrawal_bank_enabled', $methodSettings->bankEnabled() ? 1 : 0) === 0 ? 'selected' : '' }}>Off</option>
-                        </select>
-                        <small class="text-muted">Users can request withdrawal to a saved bank account. Keep at least one method on.</small>
-                    </div>
+                    <a href="{{ url('admin/withdrawal-settings') }}" class="btn btn-outline-success btn-sm">Open withdrawal settings</a>
                 </div>
             </div>
 
@@ -270,7 +223,6 @@
                     $switches = [
                         ['id' => 'lk_room_code_validation', 'name' => 'lk_room_code_validation', 'label' => 'Ludo King room code check', 'hint' => 'Checks the room code on Ludo King before saving it.', 'value' => (int) old('lk_room_code_validation', $s->lk_room_code_validation ?? 1), 'placeholder' => false],
                         ['id' => 'ulta_ludo', 'name' => 'ulta_ludo_status', 'label' => 'Ulta Ludo', 'hint' => 'Shows the Ulta Ludo game mode.', 'value' => old('ulta_ludo_status', $s->ulta_ludo_status ?? ''), 'placeholder' => true],
-                        ['id' => 'all_withdrawal', 'name' => 'all_withdrawal_status', 'label' => 'Withdrawals', 'hint' => 'Lets users request withdrawals.', 'value' => old('all_withdrawal_status', $s->all_withdrawal_status ?? ''), 'placeholder' => true],
                         ['id' => 'all_refer', 'name' => 'all_refer_status', 'label' => 'Referral', 'hint' => 'Gives referral bonus to users.', 'value' => old('all_refer_status', $s->all_refer_status ?? ''), 'placeholder' => true],
                     ];
                 @endphp
@@ -292,12 +244,6 @@
                             </select>
                         </div>
                     @endforeach
-                </div>
-                <div class="form-group" id="withdrawal-remark-group">
-                    <label for="withdrawal_closed_remark">Message users will see while withdrawals are off</label>
-                    <input type="text" class="form-control" id="withdrawal_closed_remark" name="withdrawal_closed_remark" minlength="3" maxlength="300" placeholder="e.g. Bank maintenance till 6 PM" value="{{ old('withdrawal_closed_remark', $s->withdrawal_closed_remark ?? '') }}">
-                    <small class="text-muted">Required to turn withdrawals off. The app shows this message on the withdrawal screen.</small>
-                    <div class="text-danger" id="withdrawal-remark-error" hidden>Enter the message users will see. It must be at least 3 characters.</div>
                 </div>
                 <div class="set-shortcut">
                     <div>

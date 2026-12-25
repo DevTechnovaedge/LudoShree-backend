@@ -60,6 +60,10 @@ trait BuildsAdminTestDatabase
                 $table->decimal('minimum_withdrawal_limit', 12, 2)->default(100);
                 $table->decimal('maximum_withdrawal_limit', 12, 2)->default(100000);
                 $table->decimal('withdrawal_fee', 12, 2)->default(0);
+                $table->decimal('without_kyc_withdrawal_limit', 12, 2)->default(0);
+                $table->string('withdrawal_closed_remark', 300)->nullable();
+                $table->unsignedTinyInteger('withdrawal_upi_enabled')->default(1);
+                $table->unsignedTinyInteger('withdrawal_bank_enabled')->default(1);
                 $table->string('payment_gateway')->nullable();
                 $table->text('enabled_payment_gateways')->nullable();
                 $table->boolean('preselect_payment_gateway')->default(true);
