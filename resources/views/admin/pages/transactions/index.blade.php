@@ -65,7 +65,7 @@
 								<div class="wd-fee">
 									<span>Withdrawal fee</span>
 									<strong>₹ {{ \App\Services\WithdrawalFee::money($currentWithdrawalFee) }}</strong>
-									<small>per new request · <a href="{{ url('admin/sitesettings') }}">change in Settings</a></small>
+									<small>per new request · <a href="{{ url('admin/withdrawal-settings') }}">change</a></small>
 								</div>
 								@can('permissions', [$shared_data->permission_key, 'edit'])
 									@if($withdrawalAvailability->isOpen())
@@ -90,17 +90,10 @@
 									@endif
 								@endcan
 							</div>
-							@can('permissions', [$shared_data->permission_key, 'edit'])
-								<form method="post" action="{{ url('admin/withdrawal-availability') }}" class="wd-methods">
-									@csrf
-									<input type="hidden" name="action" value="methods">
-									<strong>Withdrawal methods</strong>
-									<label><input type="checkbox" name="withdrawal_upi_enabled" value="1" {{ $withdrawalAvailability->upiEnabled() ? 'checked' : '' }}> UPI</label>
-									<label><input type="checkbox" name="withdrawal_bank_enabled" value="1" {{ $withdrawalAvailability->bankEnabled() ? 'checked' : '' }}> Bank</label>
-									<button type="submit" class="btn btn-outline-success btn-sm">Save methods</button>
-									<small>Now: {{ $withdrawalAvailability->methodsLabel() }}. At least one must stay on.</small>
-								</form>
-							@endcan
+							<div class="wd-methods">
+								<strong>Methods: {{ $withdrawalAvailability->methodsLabel() }}</strong>
+								<a href="{{ url('admin/withdrawal-settings') }}">Change withdrawal settings</a>
+							</div>
 							<style>
 								.wd-intake { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid #d7eadf; background: #f3faf6; }
 								.wd-methods { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px; padding: 10px 16px; margin: -6px 0 16px; border: 1px solid #d7eadf; background: #fff; }

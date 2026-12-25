@@ -91,6 +91,8 @@ Route::group(['as' => 'admin::', 'middleware' => 'auth:admin'], function () {
 
 	Route::post("update-transaction-status", [AdminController::class, 'update_transaction_status']);
 	Route::post("withdrawal-availability", [App\Http\Controllers\Admin\GameChallenge\TransactionController::class, 'withdrawalAvailability']);
+	Route::get("withdrawal-settings", [App\Http\Controllers\Admin\WithdrawalSettingController::class, 'index']);
+	Route::post("withdrawal-settings", [App\Http\Controllers\Admin\WithdrawalSettingController::class, 'update']);
 	Route::get("contact-enquires", [AdminController::class, 'contact_enquires']);
 
 	Route::get("users-sponsor-search", [UserController::class, 'searchSponsors']);
