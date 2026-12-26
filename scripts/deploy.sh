@@ -21,6 +21,13 @@ git fetch --prune origin "$BRANCH"
 git checkout "$BRANCH"
 git reset --hard "origin/$BRANCH"
 
+# git reset replaces this script while bash is still reading the old copy.
+# Start the updated script so a deploy step added in this commit actually runs.
+if [ "${DEPLOY_SCRIPT_READY:-}" != "1" ]; then
+  export DEPLOY_SCRIPT_READY=1
+  exec bash "$APP_DIR/scripts/deploy.sh"
+fi
+
 echo "==> Installing PHP dependencies"
 composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
