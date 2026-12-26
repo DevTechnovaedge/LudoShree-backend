@@ -148,6 +148,7 @@ Route::get('delete-public-storage', function () {
 Auth::routes();
 
 Route::get('download-apk', [HomeController::class, 'download_apk']);
+Route::get('download-apk/file', [HomeController::class, 'download_apk_file']);
 
 Route::get('withdrawal', [PaymentController::class, 'withdrawal']);
 

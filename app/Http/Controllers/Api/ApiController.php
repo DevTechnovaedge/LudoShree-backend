@@ -300,8 +300,8 @@ class ApiController extends Controller
             'user'                      => new UserResource($user),
             'important_notification'    => site_setting()->important_notification,
             'support'                   => $support_data,
-            'app_version'               => site_setting()->app_details?->app_version ?? null,
-            'is_force_update'           => (bool) (site_setting()->app_details?->is_force_update ?? 0),
+            'app_version'               => site_setting()->requiredAppVersion(),
+            'is_force_update'           => site_setting()->forceUpdateEnabled(),
             'is_profile_updated'        =>  auth('api')->user()->is_profile_updated,
             'kyc'                       =>  app(KycPolicy::class)->appPayload($user),
         ];

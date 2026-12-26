@@ -34,6 +34,7 @@ class SiteSettingController extends Controller
         // return $sitesetting;
         $sitesetting->address       =   json_decode($sitesetting->address);
         $sitesetting->socialLinks   =   $sitesetting->socialLinks;
+        $sitesetting->app_details   =   $sitesetting->normalizedAppDetails();
 
         $catalog = app(\App\Services\PaymentGatewayCatalog::class);
         $payments = [

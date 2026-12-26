@@ -220,6 +220,50 @@ class SiteSetting extends Model
     public function getApkFileUrlAttribute(){
           return asset("storage/site/apk/$this->apk_file");
     }
+
+    /**
+     * App version and force-update flag, even if an older save stored the JSON twice.
+     */
+    public function normalizedAppDetails(): object
+    {
+        $details = $this->app_details;
+        if (is_string($details)) {
+            $decoded = json_decode($details);
+            if (is_string($decoded)) {
+                $decoded = json_decode($decoded);
+            }
+            $details = $decoded;
+        }
+        if (is_array($details)) {
+            $details = (object) $details;
+        }
+
+        return is_object($details) ? $details : (object) [];
+    }
+
+    public function requiredAppVersion(): ?string
+    {
+        $version = trim((string) ($this->normalizedAppDetails()->app_version ?? ''));
+        $build = strpos($version, '+');
+        if ($build !== false) {
+            $version = trim(substr($version, 0, $build));
+        }
+
+        return $version !== '' ? $version : null;
+    }
+
+    public function forceUpdateEnabled(): bool
+    {
+        $value = $this->normalizedAppDetails()->is_force_update ?? false;
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_numeric($value)) {
+            return (int) $value === 1;
+        }
+
+        return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on'], true);
+    }
   
       protected $casts         = [
                                     'socialLinks'         =>     'object',
