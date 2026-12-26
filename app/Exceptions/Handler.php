@@ -26,6 +26,16 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        $this->renderable(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, $request) {
+            $message = 'The uploaded files are too large for one request. Refresh the admin Settings page and upload the APK again.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 413);
+            }
+            if ($request->is('admin/sitesettings/*')) {
+                return response('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Upload too large</title></head><body><h1>Upload too large</h1><p>'.e($message).'</p><p><a href="'.e(url('admin/sitesettings')).'#set-app">Return to app settings</a></p></body></html>', 413);
+            }
+        });
     }
     
 }

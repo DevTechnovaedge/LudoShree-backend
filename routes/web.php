@@ -149,6 +149,16 @@ Auth::routes();
 
 Route::get('download-apk', [HomeController::class, 'download_apk']);
 Route::get('download-apk/file', [HomeController::class, 'download_apk_file']);
+Route::get('download-apk/version', function () {
+    $apks = app(\App\Services\ApkRelease::class);
+    $upload = $apks->activeUpload();
+    $version = $upload ? $upload['version'] : $apks->repositoryVersion();
+
+    return response($version."\n", 200, [
+        'Content-Type' => 'text/plain; charset=UTF-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate',
+    ]);
+});
 
 Route::get('withdrawal', [PaymentController::class, 'withdrawal']);
 

@@ -42,14 +42,7 @@ class HomeController extends Controller
         $this->rememberReferCode();
 
         $downloadName = 'merifactory.apk';
-        $file = public_path('assets/apk/' . $downloadName);
-
-        if (!is_file($file)) {
-            $siteApk = site_setting()->apk_file ?? null;
-            if ($siteApk) {
-                $file = storage_path('app/public/site/apk/' . $siteApk);
-            }
-        }
+        $file = app(\App\Services\ApkRelease::class)->currentFile();
 
         if (!is_file($file)) {
             abort(404, 'APK is not available. Please upload merifactory.apk to the server.');

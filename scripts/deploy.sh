@@ -59,6 +59,16 @@ if [ -f public/assets/apk/APP_VERSION ]; then
       if (! is_array($details)) {
         $details = [];
       }
+      $uploaded = $details["uploaded_apk"] ?? null;
+      if (is_array($uploaded) && ! empty($uploaded["file"]) && ! empty($uploaded["version"])
+          && basename($uploaded["file"]) === $uploaded["file"]
+          && is_file(storage_path("app/apk-releases/published/".$uploaded["file"]))
+          && version_compare(explode("+", getenv("APP_VERSION"))[0], $uploaded["version"], "<=")) {
+        Illuminate\Support\Facades\Cache::forget("site_setting");
+        echo "Keeping admin-uploaded app version ", ($details["app_version"] ?? $uploaded["version"]), PHP_EOL;
+        exit(0);
+      }
+      unset($details["uploaded_apk"]);
       $details["app_version"] = getenv("APP_VERSION");
       $details["is_force_update"] = 1;
       $setting->app_details = $details;

@@ -22,6 +22,10 @@ class Authenticate extends Middleware
         endif;
         # End API
 
+        if ($request->expectsJson() && $request->is('admin/apk-uploads', 'admin/apk-uploads/*')) {
+            abort(response()->json(['message' => 'Your admin session expired. Refresh the page and sign in again.'], 401));
+        }
+
         if (!$request->expectsJson()) {
             if (in_array('auth:admin', $request->route()->middleware())) {
                 return 'admin/login';

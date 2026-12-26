@@ -127,10 +127,11 @@
                     <div class="col-md-4 form-group">
                         <label for="apk_file">APK file</label>
                         <input type="file" class="form-control" name="site_apk_file" id="apk_file" accept=".apk">
-                        <input type="hidden" name="old_site_apk_file" value="{{ $s->apk_file ?? '' }}">
-                        @if($s->apk_file ?? 0)
-                            <a href="{{ $s->apk_file_url }}" target="_blank" rel="noopener" class="set-link">Download current APK</a>
-                        @endif
+                        <input type="hidden" name="apk_upload_id" id="apk_upload_id" value="{{ old('apk_upload_id') }}">
+                        <small class="form-text text-muted">Up to 300 MB. The app version is read automatically from the APK when you save.</small>
+                        <div id="apk-upload-status" role="status" aria-live="polite" style="margin-top:6px;font-size:13px;"></div>
+                        <progress id="apk-upload-progress" max="100" value="0" style="width:100%;display:none;"></progress>
+                        <a href="{{ url('download-apk/file') }}" target="_blank" rel="noopener" class="set-link">Download current APK</a>
                     </div>
                 </div>
             </div>
@@ -540,9 +541,159 @@
                     return;
                 }
                 if (remarkError) remarkError.hidden = true;
+
+                var apkInput = document.getElementById('apk_file');
+                var apk = apkInput && apkInput.files ? apkInput.files[0] : null;
+                if (apk && !apkReady) {
+                    event.preventDefault();
+                    if (!apkUploading) uploadApk(apk);
+                    return;
+                }
+                if (apkUploading) {
+                    event.preventDefault();
+                    return;
+                }
                 saving = true;
             });
         }
+
+        var apkUploading = false;
+        var apkReady = false;
+        var apkInput = document.getElementById('apk_file');
+        var apkStatus = document.getElementById('apk-upload-status');
+        var apkProgress = document.getElementById('apk-upload-progress');
+        var apkSave = form ? form.querySelector('button[type="submit"]') : null;
+
+        function setApkStatus(text, error) {
+            apkStatus.textContent = text;
+            apkStatus.style.color = error ? '#b42318' : '#1f7a4d';
+        }
+
+        async function apkRequest(url, body) {
+            var response = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': form.querySelector('input[name="_token"]').value,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body
+            });
+            var data = null;
+            try { data = await response.json(); } catch (e) {}
+            if (!response.ok) {
+                var message = data && data.errors ? Object.values(data.errors)[0][0] : (data && data.message);
+                if (response.status === 401 || response.status === 419 || response.redirected) {
+                    message = 'Your admin session expired. Refresh the page and sign in again.';
+                }
+                var error = new Error(message || 'APK upload failed (HTTP ' + response.status + '). Please try again.');
+                error.retryable = response.status >= 500 || response.status === 429;
+                throw error;
+            }
+            if (!data) throw new Error('The server returned an unexpected response. Refresh the page and try again.');
+            return data;
+        }
+
+        async function uploadApk(apk) {
+            if (!/\.apk$/i.test(apk.name)) {
+                setApkStatus('Please select an .apk file.', true);
+                return;
+            }
+            if (!apk.size || apk.size > 300 * 1024 * 1024) {
+                setApkStatus('Please select an APK file no larger than 300 MB.', true);
+                return;
+            }
+
+            apkUploading = true;
+            apkInput.disabled = true;
+            if (apkSave) apkSave.disabled = true;
+            apkProgress.style.display = 'block';
+            apkProgress.value = 0;
+            setApkStatus('Starting APK upload…', false);
+
+            try {
+                var base = @json(url('admin/apk-uploads'));
+                var startBody = new FormData();
+                startBody.append('filename', apk.name);
+                startBody.append('size', apk.size);
+                var upload = await apkRequest(base, startBody);
+                var next = 0;
+                var completed = 0;
+                var failed = false;
+
+                async function worker() {
+                  try {
+                    while (!failed && next < upload.chunks) {
+                        var index = next++;
+                        var start = index * upload.chunk_size;
+                        var blob = apk.slice(start, Math.min(start + upload.chunk_size, apk.size));
+                        for (var attempt = 1; ; attempt++) {
+                            if (failed) return;
+                            try {
+                                var body = new FormData();
+                                body.append('index', index);
+                                body.append('chunk', blob, 'chunk.bin');
+                                await apkRequest(base + '/' + upload.id + '/chunks', body);
+                                break;
+                            } catch (error) {
+                                if (attempt >= 3 || error.retryable === false) throw error;
+                                await new Promise(function (resolve) { setTimeout(resolve, attempt * 1000); });
+                            }
+                        }
+                        completed++;
+                        var percent = Math.round(completed * 100 / upload.chunks);
+                        apkProgress.value = percent;
+                        setApkStatus('Uploading APK… ' + percent + '%', false);
+                    }
+                  } catch (error) {
+                    failed = true;
+                    throw error;
+                  }
+                }
+
+                await Promise.all([worker(), worker(), worker()]);
+                setApkStatus('Checking APK…', false);
+                var info = await apkRequest(base + '/' + upload.id + '/finish', new FormData());
+                document.getElementById('apk_upload_id').value = upload.id;
+                document.getElementById('app_version').value = info.version;
+                setApkStatus('APK ' + info.version + ' uploaded. Saving settings…', false);
+                apkReady = true;
+                apkUploading = false;
+                // Disabled file inputs are excluded from the final form submission.
+                apkInput.disabled = true;
+                if (apkSave) apkSave.disabled = false;
+                form.requestSubmit();
+            } catch (error) {
+                apkUploading = false;
+                apkReady = false;
+                saving = false;
+                apkInput.disabled = false;
+                if (apkSave) apkSave.disabled = false;
+                document.getElementById('apk_upload_id').value = '';
+                apkProgress.style.display = 'none';
+                setApkStatus(error.message || 'APK upload failed. Please try again.', true);
+            }
+        }
+
+        if (apkInput) {
+            apkInput.addEventListener('change', function () {
+                document.getElementById('apk_upload_id').value = '';
+                apkReady = false;
+                setApkStatus('', false);
+                apkProgress.style.display = 'none';
+            });
+        }
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                apkUploading = false;
+                apkReady = false;
+                saving = false;
+                if (apkInput) apkInput.disabled = false;
+                if (apkSave) apkSave.disabled = false;
+            }
+        });
         window.addEventListener('beforeunload', function (e) {
             if (!saving && bar && bar.classList.contains('dirty')) {
                 e.preventDefault();

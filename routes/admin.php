@@ -89,6 +89,10 @@ Route::group(['as' => 'admin::', 'middleware' => 'auth:admin'], function () {
 	// Route::get('get-course-category-options', [AdminController::class, 'get_course_category_options']);
 	# End View
 
+	Route::post('apk-uploads', [App\Http\Controllers\Admin\ApkUploadController::class, 'start'])->name('apk-uploads.start');
+	Route::post('apk-uploads/{id}/chunks', [App\Http\Controllers\Admin\ApkUploadController::class, 'chunk'])->where('id', '[a-f0-9]{32}')->name('apk-uploads.chunk');
+	Route::post('apk-uploads/{id}/finish', [App\Http\Controllers\Admin\ApkUploadController::class, 'finish'])->where('id', '[a-f0-9]{32}')->name('apk-uploads.finish');
+
 	Route::post("update-transaction-status", [AdminController::class, 'update_transaction_status']);
 	Route::post("withdrawal-availability", [App\Http\Controllers\Admin\GameChallenge\TransactionController::class, 'withdrawalAvailability']);
 	Route::get("withdrawal-settings", [App\Http\Controllers\Admin\WithdrawalSettingController::class, 'index']);

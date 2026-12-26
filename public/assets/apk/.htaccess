@@ -1,0 +1,6 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /assets/apk/
+    RewriteRule ^merifactory\.apk$ /download-apk/file [R=302,L]
+    RewriteRule ^APP_VERSION$ /download-apk/version [R=302,L]
+</IfModule>

@@ -55,7 +55,7 @@ class SiteSettingController extends Controller
         $sitesetting = SiteSetting::findOrFail($id);
 
             $request['logo']                        =  uploadFile('site_logo', 'site');
-            $request['apk_file']                    =  uploadFile('site_apk_file', 'site/apk');
+            $request->merge(['apk_file' => $sitesetting->apk_file]);
             $request['fav_icon']                    =  uploadFile('site_fav_icon', 'site');
     
             
@@ -165,8 +165,81 @@ class SiteSettingController extends Controller
             }
         }
 
-        $sitesetting->update($update_array);
+        $apks = app(\App\Services\ApkRelease::class);
+        $uploadPath = null;
+        $uploadDir = null;
+        $info = null;
+
+        if ($request->filled('apk_upload_id')) {
+            $request->validate(['apk_upload_id' => ['required', 'string', 'regex:/^[a-f0-9]{32}$/']]);
+            $uploadId = (string) $request->input('apk_upload_id');
+            $info = $apks->finish($uploadId);
+            $uploadDir = $apks->uploadDir($uploadId);
+            $uploadPath = $uploadDir.'/assembled.apk';
+        } elseif ($request->files->has('site_apk_file')) {
+            $file = $request->file('site_apk_file');
+            if (! $file instanceof \Illuminate\Http\UploadedFile || ! $file->isValid()) {
+                $apks->fail('The APK upload did not complete. Please select the APK and try again.');
+            }
+            if (strtolower($file->getClientOriginalExtension()) !== 'apk' || $file->getSize() > \App\Services\ApkRelease::MAX_BYTES) {
+                $apks->fail('Please upload an APK file no larger than 300 MB.');
+            }
+            $uploadPath = $file->getRealPath();
+            $info = $apks->inspect($uploadPath);
+        }
+
+        unset($update_array['apk_upload_id'], $update_array['site_apk_file'], $update_array['old_site_apk_file']);
+        $update_array['apk_file'] = $sitesetting->apk_file;
+
+        $currentDetails = (array) $sitesetting->normalizedAppDetails();
+        $details = array_key_exists('app_details', $update_array) && is_array($update_array['app_details'])
+            ? $update_array['app_details']
+            : $currentDetails;
+
+        // Only the server decides which uploaded APK is active.
+        unset($details['uploaded_apk']);
+        if (! empty($currentDetails['uploaded_apk'])) {
+            $details['uploaded_apk'] = $currentDetails['uploaded_apk'];
+        }
+
+        $published = null;
+        if ($uploadPath && $info) {
+            $apks->assertNotDowngrade($info);
+            $published = $apks->publish($uploadPath, $info);
+            $details['uploaded_apk'] = $published;
+            // Use the version inside the APK so users are never required to install
+            // a version that differs from the download.
+            $details['app_version'] = $info['version'];
+        }
+
+        if ($published || array_key_exists('app_details', $update_array)) {
+            $update_array['app_details'] = $details;
+        }
+
+        try {
+            if (! $sitesetting->update($update_array)) {
+                throw new \RuntimeException('Site settings could not be saved.');
+            }
+        } catch (\Throwable $e) {
+            if ($published) {
+                @unlink($apks->root().'/published/'.$published['file']);
+            }
+            throw $e;
+        }
         Cache::forget('site_setting');
+
+        if ($published) {
+            if ($uploadDir) {
+                \Illuminate\Support\Facades\File::deleteDirectory($uploadDir);
+            }
+            $previous = (array) ($currentDetails['uploaded_apk'] ?? []);
+            foreach (glob($apks->root().'/published/admin-*.apk') ?: [] as $old) {
+                $name = basename($old);
+                if ($name !== $published['file'] && $name !== ($previous['file'] ?? null) && filemtime($old) < time() - 86400) {
+                    @unlink($old);
+                }
+            }
+        }
 
         return redirect()->route('admin::sitesettings.index')->with('back_msg', "Site Setting updated successfully.");
     }

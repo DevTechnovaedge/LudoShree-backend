@@ -218,6 +218,9 @@ class SiteSetting extends Model
     }
 
     public function getApkFileUrlAttribute(){
+          if (app(\App\Services\ApkRelease::class)->activeUpload($this)) {
+              return url('download-apk/file');
+          }
           return asset("storage/site/apk/$this->apk_file");
     }
 
