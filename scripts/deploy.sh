@@ -36,6 +36,26 @@ pkill -TERM -f "artisan upi:sync-pending-deposits" 2>/dev/null \
 echo "==> Running migrations"
 php artisan migrate --force
 
+echo "==> Publishing app version and force update"
+if [ -f public/assets/apk/APP_VERSION ]; then
+  APP_VERSION="$(tr -d '[:space:]' < public/assets/apk/APP_VERSION)"
+  if [ -n "$APP_VERSION" ]; then
+    APP_VERSION="$APP_VERSION" php -r '
+      require "vendor/autoload.php";
+      $app = require "bootstrap/app.php";
+      $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+      $setting = App\Models\SiteSetting::firstOrFail();
+      $details = json_decode($setting->getRawOriginal("app_details") ?: "{}", true) ?: [];
+      $details["app_version"] = getenv("APP_VERSION");
+      $details["is_force_update"] = 1;
+      $setting->app_details = json_encode($details);
+      $setting->save();
+      Illuminate\Support\Facades\Cache::forget("site_setting");
+      echo "App version ", $details["app_version"], ", force update on", PHP_EOL;
+    '
+  fi
+fi
+
 echo "==> Clearing and rebuilding caches"
 php artisan optimize:clear
 php artisan config:cache
