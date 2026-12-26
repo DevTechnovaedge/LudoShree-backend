@@ -52,13 +52,25 @@ if [ -f public/assets/apk/APP_VERSION ]; then
       $app = require "bootstrap/app.php";
       $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
       $setting = App\Models\SiteSetting::firstOrFail();
-      $details = json_decode($setting->getRawOriginal("app_details") ?: "{}", true) ?: [];
+      $details = json_decode($setting->getRawOriginal("app_details") ?: "{}", true);
+      if (is_string($details)) {
+        $details = json_decode($details, true);
+      }
+      if (! is_array($details)) {
+        $details = [];
+      }
       $details["app_version"] = getenv("APP_VERSION");
       $details["is_force_update"] = 1;
-      $setting->app_details = json_encode($details);
+      $setting->app_details = $details;
       $setting->save();
       Illuminate\Support\Facades\Cache::forget("site_setting");
-      echo "App version ", $details["app_version"], ", force update on", PHP_EOL;
+      $setting->refresh();
+      $saved = $setting->app_details;
+      if (! is_object($saved) || ($saved->app_version ?? null) !== getenv("APP_VERSION") || (int) ($saved->is_force_update ?? 0) !== 1) {
+        fwrite(STDERR, "App version or force update was not saved.\n");
+        exit(1);
+      }
+      echo "App version ", $saved->app_version, ", force update on", PHP_EOL;
     '
   fi
 fi
