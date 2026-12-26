@@ -129,6 +129,7 @@
 						<div class="row">
 
 							<div class="col-12">
+								<div id="transactions-load-error" class="alert alert-danger d-none" role="alert"></div>
 								<div class="table-responsive">
 									<table id="transactions-datatable" class="table table-bordered table-hover">
 										<thead>
@@ -190,8 +191,22 @@
 
 	$(function() {
 
+		$.fn.dataTable.ext.errMode = 'none';
+		$('#transactions-datatable').on('error.dt', function(e, settings, techNote, message) {
+			$('#transactions-load-error')
+				.removeClass('d-none')
+				.text('Could not load this list. Refresh the page and try again.');
+		});
+		$('#transactions-datatable').on('xhr.dt', function() {
+			$('#transactions-load-error').addClass('d-none').text('');
+		});
+
 		table = $('#transactions-datatable').DataTable({
 			dom: 'lrtip',
+			pageLength: 10,
+			lengthMenu: [10, 25, 50, 100],
+			order: [],
+			deferRender: true,
 			columnDefs: [{
 				"defaultContent": "-",
 				"targets": "_all"
@@ -205,6 +220,11 @@
 					// d.course_type_id = $('#course_types').val();
 					d.filter = "{{ request()->filter }}";
 					d.date = "{{ request()->date }}";
+				},
+				error: function() {
+					$('#transactions-load-error')
+						.removeClass('d-none')
+						.text('Could not load this list. Refresh the page and try again.');
 				}
 			},
 			columns: [{

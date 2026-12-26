@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin\GameChallenge;
 use App\Http\Controllers\Controller;
 use App\Models\GameChallenge\GameChallenge;
 use App\Models\GameChallenge\Transaction;
+use App\Models\User;
 use App\Services\AdminDashboardStatsService;
+use App\Support\AdminSearch;
 use Illuminate\Http\Request;
 
 class TransactionController extends Controller
@@ -100,14 +102,17 @@ class TransactionController extends Controller
         $this->authorize('permissions', [$this->permission_key, 'view']);
 
         if (request()->ajax()) :
+            User::$skipAppends = true;
+            $this->capTransactionPageSize();
+
             $stats = app(AdminDashboardStatsService::class);
             $fees = app(\App\Services\WithdrawalFee::class);
-            $data       =  $this->eloquentModel()->with('wallet')->latest();
+            $data = $this->transactionListQuery()->latest('id');
 
             #
             switch (request()->filter):
                 case 'pending-withdrawals':
-                    $data       = $data->whereTransferType('withdrawal')->whereStatus(0);
+                    $data->whereTransferType('withdrawal')->whereStatus(0);
                     if (request()->date) {
                         $data->whereDate('created_at', request()->date);
                     }
@@ -115,14 +120,14 @@ class TransactionController extends Controller
                     case 'withdrawals':
                         if (request()->date) {
                             $data = $stats->successfulWithdrawalsQuery(request()->date)
-                                ->with('wallet')
-                                ->latest();
+                                ->with($this->transactionListRelations())
+                                ->latest('id');
                         } else {
-                            $data = $data->whereTransferType('withdrawal')->where('status', '!=', 0);
+                            $data->whereTransferType('withdrawal')->where('status', '!=', 0);
                         }
                         break;
                     case 'deposit-requests':
-                        $data       = $data->whereTransferType('deposit')->whereStatus(0);
+                        $data->whereTransferType('deposit')->whereStatus(0);
                         if (request()->date) {
                             $data->whereDate('created_at', request()->date);
                         }
@@ -130,10 +135,10 @@ class TransactionController extends Controller
                     case 'deposits':
                         if (request()->date) {
                             $data = $stats->successfulDepositsQuery(request()->date)
-                                ->with('wallet')
-                                ->latest();
+                                ->with($this->transactionListRelations())
+                                ->latest('id');
                         } else {
-                            $data = $data->whereTransferType('deposit')->where('status', '!=', 0);
+                            $data->whereTransferType('deposit')->where('status', '!=', 0);
                         }
                     break;
                 default:
@@ -144,15 +149,22 @@ class TransactionController extends Controller
             endswitch;
             #
 
-            $data       =   $data->get()->makeVisible(['status_view']);
-
-            return datatables()->of($data)
+            return datatables()->eloquent($data)
+                ->filter(function ($query) {
+                    $this->applyTransactionSearch($query);
+                })
                 ->addIndexColumn()
                 ->addColumn('user_details', function ($row) {
-                    $uid = $row->user->uid;
-                    $edit_route             =  url('admin/users/'.$row->user->id.'/edit');
-                    $user_details    =      "<span class='py-1'>".$row->user->name."</span>";
-                    $user_details            .=  " <small>( UID : <a href='$edit_route' target='_balnk'>$uid</a> )</small>";
+                    if (! $row->user) {
+                        return "<span class='py-1'>User not found</span>";
+                    }
+
+                    $uid = e($row->user->uid);
+                    $name = e($row->user->name);
+                    $edit_route = url('admin/users/'.$row->user->id.'/edit');
+                    $user_details = "<span class='py-1'>".$name."</span>";
+                    $user_details .= " <small>( UID : <a href='$edit_route' target='_blank'>$uid</a> )</small>";
+
                     return $user_details;
                 })
         
@@ -172,11 +184,11 @@ class TransactionController extends Controller
 
                 ->addColumn('amount', function ($row) {
                     if($row->transfer_type == 'withdrawal'):
-                        $win_wallet_amount          =   $row->user->win_wallet_amount;
+                        $win_wallet_amount = $row->user->win_wallet_amount ?? 0;
                         $details          =   "<div>₹ $row->amount<div>
                                                 <div> <small class='text-success font-italic'>Win Wallet Amount : ₹ $win_wallet_amount </small> </div>";
                     else:
-                        $game_wallet_amount          =   $row->user->game_wallet_amount;
+                        $game_wallet_amount = $row->user->game_wallet_amount ?? 0;
                         $details          =   "<div>₹ $row->amount<div>
                                                 <div> <small class='text-success font-italic'>Game Wallet Amount : ₹ $game_wallet_amount </small> </div>";
                     endif;
@@ -201,7 +213,7 @@ class TransactionController extends Controller
 
                     # Withdrawal
                     if($row->transfer_type == 'withdrawal' && $row->status == 0):
-                        $win_wallet_amount          =   $row->user->win_wallet_amount;
+                        $win_wallet_amount = $row->user->win_wallet_amount ?? 0;
                         
                         $disabled                   =   '';
                         if($row->amount > $win_wallet_amount):
@@ -245,6 +257,78 @@ class TransactionController extends Controller
         return view()->exists($this->index_view) ? view($this->index_view) : abort(404);
     }
     # Index
+
+    /**
+     * One page of payments or withdrawals, with the user and wallet already loaded.
+     * Admin lists include users whose mobile is not verified, which the app scope hides.
+     */
+    private function transactionListQuery()
+    {
+        return $this->eloquentModel()->with($this->transactionListRelations());
+    }
+
+    private function transactionListRelations(): array
+    {
+        return [
+            'user' => function ($query) {
+                $query->withoutGlobalScopes()->select(
+                    'id',
+                    'uid',
+                    'name',
+                    'mobile',
+                    'game_wallet_amount',
+                    'win_wallet_amount'
+                );
+            },
+            'wallet' => function ($query) {
+                $query->select('id', 'transaction_id');
+            },
+        ];
+    }
+
+    private function capTransactionPageSize(): void
+    {
+        $length = (int) request()->input('length', 10);
+        if ($length < 1) {
+            request()->merge(['length' => 10]);
+        } elseif ($length > 100) {
+            request()->merge(['length' => 100]);
+        }
+    }
+
+    private function applyTransactionSearch($query): void
+    {
+        $keyword = AdminSearch::keyword();
+        if ($keyword === '') {
+            return;
+        }
+
+        $like = '%'.addcslashes($keyword, '%_\\').'%';
+        $userIds = User::query()
+            ->withoutGlobalScopes()
+            ->where(function ($user) use ($keyword, $like) {
+                $user->where('name', 'like', $like)
+                    ->orWhere('uid', 'like', $like)
+                    ->orWhere('mobile', 'like', $like);
+                if (ctype_digit($keyword)) {
+                    $user->orWhere('id', (int) $keyword);
+                }
+            })
+            ->limit(200)
+            ->pluck('id')
+            ->all();
+
+        $query->where(function ($inner) use ($keyword, $like, $userIds) {
+            $inner->where('txn_id', 'like', $like)
+                ->orWhere('payment_info', 'like', $like);
+            if (is_numeric($keyword)) {
+                $inner->orWhere('amount', $keyword);
+            }
+            if ($userIds !== []) {
+                $inner->orWhereIn('user_id', $userIds);
+            }
+        });
+    }
 
     # Create
     public function create()
