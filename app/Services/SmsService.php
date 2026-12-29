@@ -61,7 +61,7 @@ class SmsService
     {
         $template = trim((string) ($setting->sms_vb_api_url_template ?? ''));
         if ($template === '') {
-            $template = $this->defaultVbUrlTemplate();
+            $template = self::defaultVbUrlTemplate();
         }
 
         $mobile = preg_replace('/\D/', '', $to);
@@ -124,8 +124,8 @@ class SmsService
     /**
      * Default VB URL — OTP only in `{var}`; recipient always applied via number=… .
      */
-    protected function defaultVbUrlTemplate(): string
+    public static function defaultVbUrlTemplate(): string
     {
-        return 'https://78.46.58.54/vb/apikey.php?apikey=88QFT9W4swAftCL8&%20senderid=JLPORT&templateid=1407169296535224939&number=0000000000&message=Your%20OTP%20IS%20{var}%20.%20Please%20enter%20this%20to%20verify%20your%20mobile.%20Thank%C2%A0You%C2%A0ORBIT';
+        return 'https://sms.textifydigitals.in/vb/apikey.php?apikey=88QFT9W4swAftCL8&senderid=JLPORT&templateid=1407169296535224939&number=0000000000&message=Your%20OTP%20IS%20{var}%20.%20Please%20enter%20this%20to%20verify%20your%20mobile.%20Thank%20You%20ORBIT';
     }
 }
